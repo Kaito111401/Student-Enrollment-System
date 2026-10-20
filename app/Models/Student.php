@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Enrollment;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Student extends Model
+{
+    protected $fillable = [
+        'user_id',
+        'student_name',
+        'student_email',
+        'student_phone',
+        'student_address',
+        'student_gender',
+        'student_birthdate',
+        'student_nationality',
+        'student_religion',
+        'student_guardian_name',
+        'student_guardian_phone',
+        'student_guardian_address',
+        'student_program',
+        'student_year',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class, 'student_id', 'id');
+    }
+}
