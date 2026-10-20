@@ -12,6 +12,9 @@ class Enrollment extends Model
     protected $fillable = [
         'student_id',
         'course_id',
+        'enrollment_date',
+        'enrollment_status',
+
     ];
 
     public function student(): BelongsTo
