@@ -1,3 +1,5 @@
+import type { User } from './index';
+
 export interface PaginatedData<T> {
     data: T[];
     current_page: number;
@@ -12,7 +14,7 @@ export interface Student {
     user_id: number;
     student_firstname: string;
     student_lastname: string;
-    student_middlename: string;
+    student_middlename: string | null;
     student_email: string;
     student_phone: string | null;
     student_address: string;
@@ -25,23 +27,31 @@ export interface Student {
     student_guardian_address: string;
     student_program: string | null;
     student_year: number | null;
+    created_at: string;
+    updated_at: string;
+    user?: User;
     enrollments?: Enrollment[];
 }
 
 export interface Course {
-  id: number;                  
-  course_code: string;         
-  course_name: string;        
-  course_description: string | null;  
-  units: number;                       
-  enrollments?: Enrollment[]; 
+    id: number;
+    course_code: string;
+    course_name: string;
+    course_description: string | null;
+    units: number;
+    created_at: string;
+    updated_at: string;
+    enrollments?: Enrollment[];
 }
 
 export interface Enrollment {
+    id: number;
     student_id: number;
     course_id: number;
     enrollment_date: string;
-    enrollment_status: string;
+    enrollment_status: 'Pending' | 'Approved' | 'Cancelled';
+    created_at: string;
+    updated_at: string;
     student?: Student;
-    course?: Course;     
+    course?: Course;
 }
