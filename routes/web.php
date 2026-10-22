@@ -15,7 +15,7 @@ Route::middleware(['auth'])->group(function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
 
-    Route::apiResource('courses', CourseController::class);
+    Route::resource('courses', CourseController::class);
     Route::apiResource('enrollments', EnrollmentController::class);
     Route::apiResource('students', StudentController::class);
 });

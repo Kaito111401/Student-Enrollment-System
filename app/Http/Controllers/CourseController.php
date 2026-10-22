@@ -13,9 +13,16 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $courses = Course::all();
+        $courses = Course::select([
+            'course_code',
+            'course_name',
+            'course_description',
+            'units'
+        ])->get();
 
-        return Inertia::render('course/index', [
+        dd($courses);
+
+        return Inertia::render('student-dashboard/course/index', [
             'courses' => $courses,
         ]);
     }

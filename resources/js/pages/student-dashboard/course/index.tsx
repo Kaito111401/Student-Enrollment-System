@@ -5,8 +5,8 @@ import { Course } from '@/types/models';
 export default function index(){
     return (
         <div>
-            <h1>Book Genre</h1>
-            <Link href={route('book_genres.create')}>Create Book Genre</Link>
+            <h1>Course Genre</h1>
+            <Link href={route('course.create')}>Create Course Genre</Link>
         </div>
     )
 }
