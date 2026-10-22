@@ -13,9 +13,9 @@ const mainNavItems: NavItem[] = [
         url: '/dashboard',
         icon: LayoutGrid,
     },
-        {
-        title: 'Course',
-        url: '/course',
+    {
+        title: 'Courses',
+        url: '/courses',
         icon: BookOpenText,
     },
 ];
@@ -39,8 +39,12 @@ export function AppSidebar() {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                        <SidebarMenuButton size="lg">
+                            <Link
+                                href="/dashboard"
+                                prefetch
+                                className="flex w-full items-center"
+                            >
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
