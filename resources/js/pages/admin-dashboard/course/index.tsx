@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 
 import { Button } from '@/components/ui/button';
+import type { Course, PaginatedData } from '@/types/models';
 
 import {
     Table,
@@ -13,18 +14,14 @@ import {
     TableRow,
 } from '@/components/ui/table';
 
-// Types
-type Course = {
-    id: number;
-    course_code: string;
-    course_name: string;
-    course_description: string;
-    units: number;
-};
 
 type Props = {
     courses: Course[];
 };
+
+function paginationlabel(label: string): string {
+    return label.replace(/\s+/g, '-').toLowerCase();
+}
 
 export default function CourseIndex({ courses }: Props) {
 

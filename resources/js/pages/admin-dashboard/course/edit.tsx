@@ -7,18 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-
-type Course = {
-    id: number;
-    course_code: string;
-    course_name: string;
-    course_description: string | null;
-    units: number;
-};
+import type { Course, PaginatedData } from '@/types/models';
 
 type Props = {
     course: Course;
 };
+
+function paginationlabel(label: string): string {
+    return label.replace(/\s+/g, '-').toLowerCase();
+}
 
 export default function EditCourse({ course }: Props) {
     const { data, setData, put, errors, processing } = useForm({
