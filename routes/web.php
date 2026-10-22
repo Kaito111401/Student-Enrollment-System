@@ -16,8 +16,8 @@ Route::middleware(['auth'])->group(function () {
     })->name('dashboard');
 
     Route::resource('courses', CourseController::class);
-    Route::apiResource('enrollments', EnrollmentController::class);
-    Route::apiResource('students', StudentController::class);
+    Route::resource('enrollments', EnrollmentController::class);
+    Route::resource('students', StudentController::class);
 });
 
 require __DIR__.'/settings.php';

@@ -27,6 +27,7 @@ export interface Student {
     student_guardian_address: string;
     student_program: string | null;
     student_year: number | null;
+    fullName: string;
     created_at: string;
     updated_at: string;
     user?: User;
