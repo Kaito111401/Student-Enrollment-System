@@ -1,7 +1,19 @@
-<?php 
+<?php
 
 namespace App\Services;
 
-class CourseService {
-    
+use App\Models\Course;
+
+class CourseService
+{
+    public function getAllCourses()
+    {
+        return Course::select([
+            'id',
+            'course_code',
+            'course_name',
+            'course_description',
+            'units',
+        ])->latest()->get();
+    }
 }
