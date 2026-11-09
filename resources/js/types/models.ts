@@ -26,7 +26,7 @@ export interface Student {
     student_guardian_phone: string | null;
     student_guardian_address: string;
     student_program: string | null;
-    student_year: number | null;
+    student_year: string | null;
     fullName: string;
     created_at: string;
     updated_at: string;
@@ -38,7 +38,7 @@ export interface Course {
     id: number;
     course_code: string;
     course_name: string;
-    course_description: string | null;
+    course_description: string;
     units: number;
     created_at: string;
     updated_at: string;

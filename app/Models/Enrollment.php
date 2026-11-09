@@ -2,13 +2,15 @@
 
 namespace App\Models;
 
-use App\Models\Course;
-use App\Models\Student;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Enrollment extends Model
 {
+    protected $attributes = [
+        'enrollment_status' => 'Pending',
+    ];
+
     protected $fillable = [
         'student_id',
         'course_id',

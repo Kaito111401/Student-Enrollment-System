@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StudentRequest;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class StudentController extends Controller
@@ -15,6 +16,7 @@ class StudentController extends Controller
     public function index()
     {
         $students = Student::select([
+            'id',
             'user_id',
             'student_firstname',
             'student_lastname',
@@ -43,23 +45,32 @@ class StudentController extends Controller
      */
     public function create()
     {
-        return Inertia::render('admin-dashboard/course/create');
+        return Inertia::render('admin-dashboard/student/create', [
+            'users' => User::query()
+                ->whereDoesntHave('student')
+                ->orderBy('name')
+                ->get(['id', 'name', 'email']),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StudentRequest $request)
     {
-        //
+        $student = Student::create($request->validated());
+
+        if ($request->expectsJson()) {
+            return response()->json($student, 201);
+        }
+
+        return redirect()
+            ->route('students.index')
+            ->with('success', 'Student created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Student $student)
+    public function show(Request $request, Student $student)
     {
-        //
+        return $request->expectsJson()
+            ? response()->json($student)
+            : redirect()->route('students.index');
     }
 
     /**
@@ -67,109 +78,34 @@ class StudentController extends Controller
      */
     public function edit(Student $student)
     {
-        return Inertia::render('admin-dashboard/course/edit', [
+        return Inertia::render('admin-dashboard/student/edit', [
             'student' => $student,
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Student $student)
+    public function update(StudentRequest $request, Student $student)
     {
-        $validated = $request->validate([
-            'student_firstname' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_middlename' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'student_lastname' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_email' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('students', 'student_email')
-                    ->ignore($student->id),
-            ],
-            'student_phone' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'student_address' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_gender' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_birthdate' => [
-                'required',
-                'date',
-            ],
-            'student_nationality' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_religion' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'student_guardian_name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_guardian_phone' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'student_guardian_address' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'student_program' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'student_year' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
+        $student->update($request->validated());
 
-
-        ]);
-
-        $student->update($validated);
+        if ($request->expectsJson()) {
+            return response()->json($student->fresh());
+        }
 
         return redirect()
             ->route('students.index')
-            ->with('success', 'Student Information has been updated successfully.');
+            ->with('success', 'Student information updated successfully.');
     }
 
-    /**
-     * Delete Student User
-     */
-    public function destroy(Student $student)
+    public function destroy(Request $request, Student $student)
     {
-        
+        $student->delete();
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()
+            ->route('students.index')
+            ->with('success', 'Student deleted successfully.');
     }
 }

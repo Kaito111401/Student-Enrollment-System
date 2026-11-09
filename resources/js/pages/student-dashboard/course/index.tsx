@@ -1,12 +1,10 @@
-import React from 'react';
 import { Link } from '@inertiajs/react';
-import { Course } from '@/types/models';
 
-export default function index(){
+export default function CourseIndex() {
     return (
         <div>
             <h1>Course Genre</h1>
-            <Link href={route('course.create')}>Create Course Genre</Link>
+            <Link href={route('courses.index')}>Browse courses</Link>
         </div>
-    )
+    );
 }

@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StudentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $required = $this->isMethod('patch') ? 'sometimes' : 'required';
+
+        return [
+            'user_id' => [
+                $this->isMethod('post') ? 'required' : 'sometimes',
+                'integer',
+                'exists:users,id',
+                Rule::unique('students', 'user_id')->ignore($this->route('student')),
+            ],
+            'student_firstname' => [$required, 'string', 'max:255'],
+            'student_middlename' => ['nullable', 'string', 'max:255'],
+            'student_lastname' => [$required, 'string', 'max:255'],
+            'student_email' => [
+                $required,
+                'email',
+                'max:255',
+                Rule::unique('students', 'student_email')->ignore($this->route('student')),
+            ],
+            'student_phone' => ['nullable', 'string', 'max:255'],
+            'student_address' => [$required, 'string', 'max:255'],
+            'student_gender' => [$required, 'string', 'max:255'],
+            'student_birthdate' => [$required, 'date'],
+            'student_nationality' => [$required, 'string', 'max:255'],
+            'student_religion' => ['nullable', 'string', 'max:255'],
+            'student_guardian_name' => [$required, 'string', 'max:255'],
+            'student_guardian_phone' => ['nullable', 'string', 'max:255'],
+            'student_guardian_address' => [$required, 'string', 'max:255'],
+            'student_program' => ['nullable', 'string', 'max:255'],
+            'student_year' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+}

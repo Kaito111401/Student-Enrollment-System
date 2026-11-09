@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Enrollment;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,8 +40,8 @@ class Student extends Model
     {
         return $this->hasMany(Enrollment::class, 'student_id', 'id');
     }
-    
-     /**
+
+    /**
      * Get the user's full name.
      */
     protected function fullName(): Attribute

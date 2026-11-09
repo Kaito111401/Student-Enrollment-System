@@ -63,11 +63,22 @@ class CourseController extends Controller
             ],
         ]);
 
-        Course::create($validated);
+        $course = Course::create($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json($course, 201);
+        }
 
         return redirect()
             ->route('courses.index')
             ->with('success', 'Course created successfully.');
+    }
+
+    public function show(Request $request, Course $course)
+    {
+        return $request->expectsJson()
+            ? response()->json($course)
+            : redirect()->route('courses.index');
     }
 
     /**
@@ -85,31 +96,36 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course)
     {
+        $required = $request->isMethod('patch') ? 'sometimes' : 'required';
         $validated = $request->validate([
             'course_code' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
                 Rule::unique('courses', 'course_code')
                     ->ignore($course->id),
             ],
             'course_name' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
             ],
             'course_description' => [
-                'required',
+                $required,
                 'string',
             ],
             'units' => [
-                'required',
+                $required,
                 'integer',
                 'min:1',
             ],
         ]);
 
         $course->update($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json($course->fresh());
+        }
 
         return redirect()
             ->route('courses.index')
@@ -119,9 +135,15 @@ class CourseController extends Controller
     /**
      * Delete a course.
      */
-    public function destroy(Course $course)
+    public function destroy(Request $request, Course $course)
     {
         if ($course->enrollments()->exists()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Cannot delete a course that has enrollments.',
+                ], 409);
+            }
+
             return redirect()
                 ->route('courses.index')
                 ->with(
@@ -131,6 +153,10 @@ class CourseController extends Controller
         }
 
         $course->delete();
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
 
         return redirect()
             ->route('courses.index')
