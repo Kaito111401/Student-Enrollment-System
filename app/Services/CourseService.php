@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Course;
+<<<<<<< HEAD
 use App\Models\Enrollment;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
@@ -84,5 +85,19 @@ class CourseService
             ->with('enrollments')
             ->latest()
             ->get();
+=======
+
+class CourseService
+{
+    public function getAllCourses()
+    {
+        return Course::select([
+            'id',
+            'course_code',
+            'course_name',
+            'course_description',
+            'units',
+        ])->latest()->get();
+>>>>>>> cf632f58b38fa00540f9558e68cc8d67663b1388
     }
 }
