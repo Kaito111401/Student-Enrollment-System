@@ -186,6 +186,12 @@ class AcademicResourcesTest extends TestCase
             'student_guardian_phone' => '+6398978989871',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
+
+        $this->patchJson(route('students.update', $response->json('id')), [
+            'student_phone' => '+630000000000',
+            'student_guardian_phone' => '+630000000000',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
     }
 
     public function test_enrollment_resource_validates_relations_and_supports_updates(): void
