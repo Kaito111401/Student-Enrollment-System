@@ -1,3 +1,4 @@
+import { formatPhilippinePhoneNumber, PhilippinePhoneInput } from '@/components/philippine-phone-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,11 @@ type UserOption = {
     id: number;
     name: string;
     email: string;
+};
+
+type CourseOption = {
+    id: number;
+    course_code: string;
 };
 
 type StudentForm = {
@@ -49,12 +55,14 @@ const fields: Array<{
     { name: 'student_guardian_name', label: 'Guardian name', required: true },
     { name: 'student_guardian_phone', label: 'Guardian phone' },
     { name: 'student_guardian_address', label: 'Guardian address', required: true },
-    { name: 'student_program', label: 'Program' },
+    { name: 'student_program', label: 'Course' },
     { name: 'student_year', label: 'Year level' },
 ];
 
-export default function CreateStudent({ users }: { users: UserOption[] }) {
-    const { data, setData, post, processing, errors } = useForm<StudentForm>({
+const studentYearOptions = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+
+export default function CreateStudent({ users, courses }: { users: UserOption[]; courses: CourseOption[] }) {
+    const { data, setData, transform, post, processing, errors } = useForm<StudentForm>({
         user_id: '',
         student_firstname: '',
         student_middlename: '',
@@ -75,6 +83,11 @@ export default function CreateStudent({ users }: { users: UserOption[] }) {
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            student_phone: formatPhilippinePhoneNumber(formData.student_phone),
+            student_guardian_phone: formatPhilippinePhoneNumber(formData.student_guardian_phone),
+        }));
         post(route('students.store'));
     }
 
@@ -112,14 +125,53 @@ export default function CreateStudent({ users }: { users: UserOption[] }) {
                         {fields.map((field) => (
                             <div key={field.name} className="space-y-2">
                                 <Label htmlFor={field.name}>{field.label}</Label>
-                                <Input
-                                    id={field.name}
-                                    type={field.type ?? 'text'}
-                                    value={data[field.name]}
-                                    onChange={(event) => setData(field.name, event.target.value)}
-                                    required={field.required}
-                                />
-                                {errors[field.name] && <p className="text-destructive text-sm">{errors[field.name]}</p>}
+                                {field.name === 'student_phone' || field.name === 'student_guardian_phone' ? (
+                                    <PhilippinePhoneInput
+                                        id={field.name}
+                                        value={data[field.name]}
+                                        onChange={(value) => setData(field.name, value)}
+                                        error={errors[field.name]}
+                                    />
+                                ) : field.name === 'student_program' ? (
+                                    <select
+                                        id={field.name}
+                                        value={data.student_program}
+                                        onChange={(event) => setData('student_program', event.target.value)}
+                                        className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                    >
+                                        <option value="">Select a course</option>
+                                        {courses.map((course) => (
+                                            <option key={course.id} value={course.course_code}>
+                                                {course.course_code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : field.name === 'student_year' ? (
+                                    <select
+                                        id={field.name}
+                                        value={data.student_year}
+                                        onChange={(event) => setData('student_year', event.target.value)}
+                                        className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                    >
+                                        <option value="">Select a year level</option>
+                                        {studentYearOptions.map((year) => (
+                                            <option key={year} value={year}>
+                                                {year}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <Input
+                                        id={field.name}
+                                        type={field.type ?? 'text'}
+                                        value={data[field.name]}
+                                        onChange={(event) => setData(field.name, event.target.value)}
+                                        required={field.required}
+                                    />
+                                )}
+                                {field.name !== 'student_phone' && field.name !== 'student_guardian_phone' && errors[field.name] && (
+                                    <p className="text-destructive text-sm">{errors[field.name]}</p>
+                                )}
                             </div>
                         ))}
                     </div>

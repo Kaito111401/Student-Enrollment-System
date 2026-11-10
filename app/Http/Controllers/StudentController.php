@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StudentRequest;
+use App\Models\Course;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -50,6 +51,9 @@ class StudentController extends Controller
                 ->whereDoesntHave('student')
                 ->orderBy('name')
                 ->get(['id', 'name', 'email']),
+            'courses' => Course::query()
+                ->orderBy('course_name')
+                ->get(['id', 'course_code']),
         ]);
     }
 
@@ -80,6 +84,9 @@ class StudentController extends Controller
     {
         return Inertia::render('admin-dashboard/student/edit', [
             'student' => $student,
+            'courses' => Course::query()
+                ->orderBy('course_name')
+                ->get(['id', 'course_code']),
         ]);
     }
 

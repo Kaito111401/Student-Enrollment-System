@@ -75,6 +75,10 @@ class AcademicResourcesTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $user = User::factory()->create();
+        $course = Course::factory()->create([
+            'course_code' => 'CS-101',
+            'course_name' => 'Computer Science',
+        ]);
 
         $this->postJson(route('students.store'), [
             'user_id' => $user->id,
@@ -87,13 +91,96 @@ class AcademicResourcesTest extends TestCase
             'student_nationality' => 'Filipino',
             'student_guardian_name' => 'Jordan Rivera',
             'student_guardian_address' => '10 Main Street',
+            'student_year' => '2nd Year',
+            'student_program' => $course->course_code,
         ])->assertCreated()
-            ->assertJsonPath('student_email', 'alex@example.com');
+            ->assertJsonPath('student_email', 'alex@example.com')
+            ->assertJsonPath('student_year', '2nd Year')
+            ->assertJsonPath('student_program', 'CS-101');
 
         $this->assertDatabaseHas('students', [
             'user_id' => $user->id,
             'student_email' => 'alex@example.com',
+            'student_year' => '2nd Year',
+            'student_program' => 'CS-101',
         ]);
+
+        $student = Student::where('student_email', 'alex@example.com')->firstOrFail();
+
+        $this->get(route('students.create'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/create')
+                ->where('courses.0.course_code', 'CS-101'));
+
+        $this->get(route('students.edit', $student))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/edit')
+                ->where('courses.0.course_code', 'CS-101'));
+
+        $this->patchJson(route('students.update', $student), [
+            'student_program' => 'NOT-A-COURSE',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_program');
+
+        $this->patchJson(route('students.update', $student), [
+            'student_year' => '5th Year',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_year');
+
+        $this->patchJson(route('students.update', $student), [
+            'student_year' => '4th Year',
+        ])->assertOk()
+            ->assertJsonPath('student_year', '4th Year');
+    }
+
+    public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+
+        $response = $this->postJson(route('students.store'), [
+            'user_id' => $user->id,
+            'student_firstname' => 'Alex',
+            'student_lastname' => 'Rivera',
+            'student_email' => 'alex.phone@example.com',
+            'student_phone' => '+639897898987',
+            'student_address' => '10 Main Street',
+            'student_gender' => 'Other',
+            'student_birthdate' => '2005-03-15',
+            'student_nationality' => 'Filipino',
+            'student_guardian_name' => 'Jordan Rivera',
+            'student_guardian_phone' => '+639897898987',
+            'student_guardian_address' => '10 Main Street',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('student_phone', '+639897898987')
+            ->assertJsonPath('student_guardian_phone', '+639897898987');
+
+        $this->assertDatabaseHas('students', [
+            'id' => $response->json('id'),
+            'student_phone' => '+639897898987',
+            'student_guardian_phone' => '+639897898987',
+        ]);
+
+        $this->patchJson(route('students.update', $response->json('id')), [
+            'student_phone' => '+639123456789',
+            'student_guardian_phone' => '+639123456789',
+        ])->assertOk()
+            ->assertJsonPath('student_phone', '+639123456789')
+            ->assertJsonPath('student_guardian_phone', '+639123456789');
+
+        $this->patchJson(route('students.update', $response->json('id')), [
+            'student_phone' => '+63989789898',
+            'student_guardian_phone' => '+63989789898',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
+
+        $this->patchJson(route('students.update', $response->json('id')), [
+            'student_phone' => '+6398978989871',
+            'student_guardian_phone' => '+6398978989871',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
     }
 
     public function test_enrollment_resource_validates_relations_and_supports_updates(): void

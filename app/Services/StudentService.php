@@ -12,6 +12,7 @@ class StudentService
     public function createStudent(array $data): Student
     {
         $this->validateStudentPhone($data['student_phone'] ?? null);
+        $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
 
         return DB::transaction(fn () => Student::create($data));
     }
@@ -29,6 +30,7 @@ class StudentService
     public function updateStudent(int $id, array $data): ?Student
     {
         $this->validateStudentPhone($data['student_phone'] ?? null);
+        $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
 
         $student = Student::find($id);
 
@@ -47,8 +49,8 @@ class StudentService
             return;
         }
 
-        if (! preg_match('/^[0-9]{1,11}$/', $phone)) {
-            throw new \InvalidArgumentException('student_phone must contain only 1 to 11 numeric digits.');
+        if (! preg_match('/^\+63[0-9]{10}$/', $phone)) {
+            throw new \InvalidArgumentException('Phone numbers must start with +63 and contain exactly 10 additional digits.');
         }
     }
 
