@@ -86,7 +86,7 @@ class AcademicResourcesTest extends TestCase
             'student_lastname' => 'Rivera',
             'student_email' => 'alex@example.com',
             'student_address' => '10 Main Street',
-            'student_gender' => 'Other',
+            'student_gender' => 'Male',
             'student_birthdate' => '2005-03-15',
             'student_nationality' => 'Filipino',
             'student_guardian_name' => 'Jordan Rivera',
@@ -131,6 +131,11 @@ class AcademicResourcesTest extends TestCase
             'student_year' => '4th Year',
         ])->assertOk()
             ->assertJsonPath('student_year', '4th Year');
+
+        $this->patchJson(route('students.update', $student), [
+            'student_gender' => 'Other',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_gender');
     }
 
     public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
@@ -145,7 +150,7 @@ class AcademicResourcesTest extends TestCase
             'student_email' => 'alex.phone@example.com',
             'student_phone' => '+639897898987',
             'student_address' => '10 Main Street',
-            'student_gender' => 'Other',
+            'student_gender' => 'Female',
             'student_birthdate' => '2005-03-15',
             'student_nationality' => 'Filipino',
             'student_guardian_name' => 'Jordan Rivera',

@@ -54,6 +54,7 @@ const fields: Array<{
 ];
 
 const studentYearOptions = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+const studentGenderOptions = ['Male', 'Female'];
 
 export default function EditStudent({ student, courses }: { student: Student; courses: CourseOption[] }) {
     const { data, setData, transform, put, processing, errors } = useForm<StudentForm>({
@@ -116,6 +117,21 @@ export default function EditStudent({ student, courses }: { student: Student; co
                                         {courses.map((course) => (
                                             <option key={course.id} value={course.course_code}>
                                                 {course.course_code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : field.name === 'student_gender' ? (
+                                    <select
+                                        id={field.name}
+                                        value={data.student_gender}
+                                        onChange={(event) => setData('student_gender', event.target.value)}
+                                        required={field.required}
+                                        className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                                    >
+                                        <option value="">Select a gender</option>
+                                        {studentGenderOptions.map((gender) => (
+                                            <option key={gender} value={gender}>
+                                                {gender}
                                             </option>
                                         ))}
                                     </select>
