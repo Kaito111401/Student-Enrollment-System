@@ -7,9 +7,41 @@ use Illuminate\Validation\Rule;
 
 class StudentRequest extends FormRequest
 {
+    private const TEXT_FIELDS = [
+        'student_firstname',
+        'student_middlename',
+        'student_lastname',
+        'student_email',
+        'student_phone',
+        'student_address',
+        'student_gender',
+        'student_nationality',
+        'student_religion',
+        'student_guardian_name',
+        'student_guardian_phone',
+        'student_guardian_address',
+        'student_program',
+        'student_year',
+    ];
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $sanitized = [];
+
+        foreach (self::TEXT_FIELDS as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $sanitized[$field] = trim(strip_tags($value));
+            }
+        }
+
+        $this->merge($sanitized);
     }
 
     public function rules(): array
