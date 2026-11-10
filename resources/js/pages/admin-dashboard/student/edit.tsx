@@ -41,7 +41,7 @@ const fields: Array<{
     { name: 'student_nationality', label: 'Nationality', required: true },
     { name: 'student_religion', label: 'Religion' },
     { name: 'student_guardian_name', label: 'Guardian name', required: true },
-    { name: 'student_guardian_phone', label: 'Guardian phone' },
+    { name: 'student_guardian_phone', label: 'Guardian Phone Number' },
     { name: 'student_guardian_address', label: 'Guardian address', required: true },
     { name: 'student_program', label: 'Program' },
     { name: 'student_year', label: 'Year level' },

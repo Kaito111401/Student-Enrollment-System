@@ -60,6 +60,7 @@ class CourseController extends Controller
                 'required',
                 'integer',
                 'min:1',
+                'max:99',
             ],
         ]);
 
@@ -118,6 +119,7 @@ class CourseController extends Controller
                 $required,
                 'integer',
                 'min:1',
+                'max:99',
             ],
         ]);
 

@@ -38,6 +38,39 @@ class AcademicResourcesTest extends TestCase
         $this->assertDatabaseMissing('courses', ['id' => $courseId]);
     }
 
+    public function test_course_units_must_be_between_one_and_two_digits(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson(route('courses.store'), [
+            'course_code' => 'BIO-101',
+            'course_name' => 'Biology',
+            'course_description' => 'Introduction to biology.',
+            'units' => 99,
+        ])->assertCreated()
+            ->assertJsonPath('units', 99);
+
+        $this->postJson(route('courses.store'), [
+            'course_code' => 'BIO-102',
+            'course_name' => 'Biology II',
+            'course_description' => 'Introduction to biology.',
+            'units' => 100,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('units');
+
+        $course = Course::factory()->create();
+
+        $this->patchJson(route('courses.update', $course), [
+            'units' => 100,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('units');
+
+        $this->patchJson(route('courses.update', $course), [
+            'units' => 99,
+        ])->assertOk()
+            ->assertJsonPath('units', 99);
+    }
+
     public function test_student_resource_validates_and_persists_student_details(): void
     {
         $this->actingAs(User::factory()->create());

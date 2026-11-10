@@ -15,21 +15,21 @@ return new class extends Migration
         Schema::create('students', function (Blueprint $table) {
             $table->id();
             $table->foreignIdFor(User::class, 'user_id')->constrained(table: 'users', column: 'id')->onDelete('cascade');
-            $table->string('first_name');
-            $table->string('last_name');
-            $table->string('middle_name')->nullable();
-            $table->string('email')->unique();
-            $table->string('phone')->nullable();
-            $table->string('address');
-            $table->string('gender');
-            $table->date('birthdate');
-            $table->string('nationality');
-            $table->string('religion')->nullable();
-            $table->string('guardian_name');
-            $table->string('guardian_phone')->nullable();
-            $table->string('guardian_address');
-            $table->string('course')->nullable();
-            $table->string('year_level')->nullable();
+            $table->string('student_firstname');
+            $table->string('student_lastname');
+            $table->string('student_middlename')->nullable();
+            $table->string('student_email')->unique();
+            $table->string('student_phone', 11)->nullable();
+            $table->string('student_address');
+            $table->string('student_gender');
+            $table->date('student_birthdate');
+            $table->string('student_nationality');
+            $table->string('student_religion')->nullable();
+            $table->string('student_guardian_name');
+            $table->string('student_guardian_phone', 11)->nullable();
+            $table->string('student_guardian_address');
+            $table->string('student_program')->nullable();
+            $table->string('student_year')->nullable();
             $table->timestamps();
         });
     }

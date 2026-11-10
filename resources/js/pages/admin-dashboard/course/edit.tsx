@@ -88,11 +88,11 @@ export default function EditCourse({ course }: Props) {
 
                             <Input
                                 id="units"
-                                type="number"
-                                min="1"
-                                step="1"
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={2}
                                 value={data.units}
-                                onChange={(event) => setData('units', event.target.value)}
+                                onChange={(event) => setData('units', event.target.value.replace(/\D/g, '').slice(0, 2))}
                                 required
                             />
 

@@ -11,6 +11,8 @@ class StudentService
 {
     public function createStudent(array $data): Student
     {
+        $this->validateStudentPhone($data['student_phone'] ?? null);
+
         return DB::transaction(fn () => Student::create($data));
     }
 
@@ -26,6 +28,8 @@ class StudentService
 
     public function updateStudent(int $id, array $data): ?Student
     {
+        $this->validateStudentPhone($data['student_phone'] ?? null);
+
         $student = Student::find($id);
 
         if (! $student) {
@@ -35,6 +39,17 @@ class StudentService
         $student->update($data);
 
         return $student->fresh(['user', 'enrollments.course']);
+    }
+
+    private function validateStudentPhone(?string $phone): void
+    {
+        if ($phone === null || $phone === '') {
+            return;
+        }
+
+        if (! preg_match('/^[0-9]{1,11}$/', $phone)) {
+            throw new \InvalidArgumentException('student_phone must contain only 1 to 11 numeric digits.');
+        }
     }
 
     public function deleteStudent(int $id): bool
