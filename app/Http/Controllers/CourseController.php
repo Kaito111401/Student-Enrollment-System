@@ -102,14 +102,14 @@ class CourseController extends Controller
             'course_code' => [
                 $required,
                 'string',
-                'max:255',
+                'max:10',
                 Rule::unique('courses', 'course_code')
                     ->ignore($course->id),
             ],
             'course_name' => [
                 $required,
                 'string',
-                'max:255',
+                'max:50',
             ],
             'course_description' => [
                 $required,
