@@ -16,7 +16,7 @@ class StudentController extends Controller
      */
     public function index()
     {
-        $students = Student::forIndex()->get();
+        $students = Student::forIndex()->paginate(10);
 
         return Inertia::render('admin-dashboard/student/index', [
             'students' => $students,

@@ -15,7 +15,7 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $courses = Course::forIndex()->get();
+        $courses = Course::forIndex()->paginate(10);
 
         return Inertia::render('admin-dashboard/course/index', [
             'courses' => $courses,

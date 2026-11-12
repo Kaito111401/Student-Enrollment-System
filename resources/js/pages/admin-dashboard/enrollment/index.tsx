@@ -1,6 +1,7 @@
+import { PaginationControls } from '@/components/pagination-controls';
 import { DataTable } from '@/components/ui/data-table';
 import AppLayout from '@/layouts/app-layout';
-import type { Enrollment } from '@/types/models';
+import type { Enrollment, PaginatedData } from '@/types/models';
 import { Head } from '@inertiajs/react';
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy';
 
@@ -27,7 +28,7 @@ const columns: LegacyColumnDef<Enrollment, unknown>[] = [
     },
 ];
 
-export default function EnrollmentIndex({ enrollments }: { enrollments: Enrollment[] }) {
+export default function EnrollmentIndex({ enrollments }: { enrollments: PaginatedData<Enrollment> }) {
     return (
         <AppLayout>
             <Head title="Enrollment Management" />
@@ -36,7 +37,8 @@ export default function EnrollmentIndex({ enrollments }: { enrollments: Enrollme
                     <h1 className="text-2xl font-semibold tracking-tight">Enrollments</h1>
                     <p className="text-muted-foreground text-sm">Review student course enrollments and their current status.</p>
                 </div>
-                <DataTable columns={columns} data={enrollments} searchPlaceholder="Search enrollments..." emptyMessage="No enrollments found." />
+                <DataTable columns={columns} data={enrollments.data} searchPlaceholder="Search enrollments..." emptyMessage="No enrollments found." />
+                <PaginationControls pagination={enrollments} />
             </div>
         </AppLayout>
     );

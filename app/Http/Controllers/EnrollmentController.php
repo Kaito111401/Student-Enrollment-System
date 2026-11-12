@@ -11,7 +11,7 @@ class EnrollmentController extends Controller
 {
     public function index()
     {
-        $enrollments = Enrollment::with(['student', 'course'])->latest()->get();
+        $enrollments = Enrollment::with(['student', 'course'])->latest()->paginate(10);
 
         return request()->expectsJson()
             ? response()->json($enrollments)

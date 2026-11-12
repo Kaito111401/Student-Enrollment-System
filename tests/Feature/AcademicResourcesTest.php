@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,12 +54,12 @@ class AcademicResourcesTest extends TestCase
         $this->get(route('courses.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/course/index')
-                ->has('courses', 2)
-                ->where('courses.0.id', $latestCourse->id)
-                ->where('courses.0.course_code', 'NEW-101')
-                ->where('courses.0.course_name', $latestCourse->course_name)
-                ->where('courses.0.course_description', $latestCourse->course_description)
-                ->where('courses.0.units', $latestCourse->units));
+                ->has('courses.data', 2)
+                ->where('courses.data.0.id', $latestCourse->id)
+                ->where('courses.data.0.course_code', 'NEW-101')
+                ->where('courses.data.0.course_name', $latestCourse->course_name)
+                ->where('courses.data.0.course_description', $latestCourse->course_description)
+                ->where('courses.data.0.units', $latestCourse->units));
     }
 
     public function test_student_index_lists_selected_fields_with_latest_student_first(): void
@@ -76,13 +77,69 @@ class AcademicResourcesTest extends TestCase
         $this->get(route('students.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/student/index')
-                ->has('students', 2)
-                ->where('students.0.id', $latestStudent->id)
-                ->where('students.0.user_id', $latestStudent->user_id)
-                ->where('students.0.student_firstname', 'Latest')
-                ->where('students.0.student_lastname', $latestStudent->student_lastname)
-                ->where('students.0.student_email', $latestStudent->student_email)
-                ->where('students.0.student_year', $latestStudent->student_year));
+                ->has('students.data', 2)
+                ->where('students.data.0.id', $latestStudent->id)
+                ->where('students.data.0.user_id', $latestStudent->user_id)
+                ->where('students.data.0.student_firstname', 'Latest')
+                ->where('students.data.0.student_lastname', $latestStudent->student_lastname)
+                ->where('students.data.0.student_email', $latestStudent->student_email)
+                ->where('students.data.0.student_year', $latestStudent->student_year));
+    }
+
+    public function test_academic_index_pages_limit_results_to_ten_and_allow_next_page(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $courses = Course::factory()->count(11)->create();
+        $students = Student::factory()->count(11)->create();
+        $student = $students->first();
+        $course = $courses->first();
+
+        foreach (range(1, 11) as $index) {
+            Enrollment::create([
+                'student_id' => $student->id,
+                'course_id' => $course->id,
+                'enrollment_date' => now()->subDays($index),
+            ]);
+        }
+
+        $this->get(route('courses.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 10)
+                ->where('courses.per_page', 10)
+                ->where('courses.total', 11));
+
+        $this->get(route('students.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('students.data', 10)
+                ->where('students.per_page', 10)
+                ->where('students.total', 11));
+
+        $this->get(route('enrollments.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('enrollments.data', 10)
+                ->where('enrollments.per_page', 10)
+                ->where('enrollments.total', 11));
+
+        $this->get(route('courses.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 1)
+                ->where('courses.current_page', 2));
+
+        $this->get(route('students.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('students.data', 1)
+                ->where('students.current_page', 2));
+
+        $this->get(route('enrollments.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('enrollments.data', 1)
+                ->where('enrollments.current_page', 2));
+
+        $this->getJson(route('enrollments.index'))
+            ->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('per_page', 10);
     }
 
     public function test_course_units_must_be_between_one_and_two_digits(): void

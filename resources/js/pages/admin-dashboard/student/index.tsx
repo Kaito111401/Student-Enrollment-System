@@ -1,13 +1,14 @@
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 
+import { PaginationControls } from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
-import type { Student } from '@/types/models';
+import type { PaginatedData, Student } from '@/types/models';
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy';
 
 type Props = {
-    students: Student[];
+    students: PaginatedData<Student>;
 };
 
 export default function StudentIndex({ students }: Props) {
@@ -63,7 +64,8 @@ export default function StudentIndex({ students }: Props) {
                     </Button>
                 </div>
 
-                <DataTable columns={columns} data={students} searchPlaceholder="Search students..." emptyMessage="No students found." />
+                <DataTable columns={columns} data={students.data} searchPlaceholder="Search students..." emptyMessage="No students found." />
+                <PaginationControls pagination={students} />
             </div>
         </AppLayout>
     );
