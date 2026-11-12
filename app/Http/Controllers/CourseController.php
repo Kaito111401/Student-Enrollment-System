@@ -63,7 +63,7 @@ class CourseController extends Controller
                 'min:1',
                 'max:99',
             ],
-        ]);  //The validation must be on form
+        ]);  //Separate the validation and it must be on form
 
         $course = Course::create($validated);
 
