@@ -16,25 +16,7 @@ class StudentController extends Controller
      */
     public function index()
     {
-        $students = Student::select([
-            'id',
-            'user_id',
-            'student_firstname',
-            'student_lastname',
-            'student_middlename',
-            'student_email',
-            'student_phone',
-            'student_address',
-            'student_gender',
-            'student_birthdate',
-            'student_nationality',
-            'student_religion',
-            'student_guardian_name',
-            'student_guardian_phone',
-            'student_guardian_address',
-            'student_program',
-            'student_year',
-        ])->latest()->get();
+        $students = Student::forIndex()->get();
 
         return Inertia::render('admin-dashboard/student/index', [
             'students' => $students,

@@ -38,6 +38,53 @@ class AcademicResourcesTest extends TestCase
         $this->assertDatabaseMissing('courses', ['id' => $courseId]);
     }
 
+    public function test_course_index_lists_selected_fields_with_latest_course_first(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Course::factory()->create([
+            'course_code' => 'OLD-101',
+            'created_at' => now()->subDay(),
+        ]);
+        $latestCourse = Course::factory()->create([
+            'course_code' => 'NEW-101',
+            'created_at' => now(),
+        ]);
+
+        $this->get(route('courses.index'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/course/index')
+                ->has('courses', 2)
+                ->where('courses.0.id', $latestCourse->id)
+                ->where('courses.0.course_code', 'NEW-101')
+                ->where('courses.0.course_name', $latestCourse->course_name)
+                ->where('courses.0.course_description', $latestCourse->course_description)
+                ->where('courses.0.units', $latestCourse->units));
+    }
+
+    public function test_student_index_lists_selected_fields_with_latest_student_first(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Student::factory()->create([
+            'student_firstname' => 'Older',
+            'created_at' => now()->subDay(),
+        ]);
+        $latestStudent = Student::factory()->create([
+            'student_firstname' => 'Latest',
+            'created_at' => now(),
+        ]);
+
+        $this->get(route('students.index'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/index')
+                ->has('students', 2)
+                ->where('students.0.id', $latestStudent->id)
+                ->where('students.0.user_id', $latestStudent->user_id)
+                ->where('students.0.student_firstname', 'Latest')
+                ->where('students.0.student_lastname', $latestStudent->student_lastname)
+                ->where('students.0.student_email', $latestStudent->student_email)
+                ->where('students.0.student_year', $latestStudent->student_year));
+    }
+
     public function test_course_units_must_be_between_one_and_two_digits(): void
     {
         $this->actingAs(User::factory()->create());

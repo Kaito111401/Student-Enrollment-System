@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CourseRequest;
 use App\Models\Course;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CourseController extends Controller
@@ -15,13 +15,7 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $courses = Course::select([
-            'id',
-            'course_code',
-            'course_name',
-            'course_description',
-            'units',
-        ])->latest()->get(); // transfer to model as scope 
+        $courses = Course::forIndex()->get();
 
         return Inertia::render('admin-dashboard/course/index', [
             'courses' => $courses,
@@ -39,33 +33,9 @@ class CourseController extends Controller
     /**
      * Save a new course.
      */
-    public function store(Request $request)
+    public function store(CourseRequest $request)
     {
-        $validated = $request->validate([
-            'course_code' => [
-                'required',
-                'string',
-                'max:255',
-                'unique:courses,course_code',
-            ],
-            'course_name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'course_description' => [
-                'required',
-                'string',
-            ],
-            'units' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:99',
-            ],
-        ]);  //Separate the validation and it must be on form
-
-        $course = Course::create($validated);
+        $course = Course::create($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($course, 201);
@@ -96,35 +66,9 @@ class CourseController extends Controller
     /**
      * Update an existing course.
      */
-    public function update(Request $request, Course $course)
+    public function update(CourseRequest $request, Course $course)
     {
-        $required = $request->isMethod('patch') ? 'sometimes' : 'required';
-        $validated = $request->validate([
-            'course_code' => [
-                $required,
-                'string',
-                'max:255',
-                Rule::unique('courses', 'course_code')
-                    ->ignore($course->id),
-            ],
-            'course_name' => [
-                $required,
-                'string',
-                'max:255',
-            ],
-            'course_description' => [
-                $required,
-                'string',
-            ],
-            'units' => [
-                $required,
-                'integer',
-                'min:1',
-                'max:99',
-            ],
-        ]);
-
-        $course->update($validated);
+        $course->update($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($course->fresh());
