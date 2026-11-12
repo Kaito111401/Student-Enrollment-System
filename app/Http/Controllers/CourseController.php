@@ -9,6 +9,7 @@ use Inertia\Inertia;
 
 class CourseController extends Controller
 {
+    //salaaaaaaaaaa
     /**
      * Display all courses.
      */
@@ -20,7 +21,7 @@ class CourseController extends Controller
             'course_name',
             'course_description',
             'units',
-        ])->latest()->get();
+        ])->latest()->get(); // transfer to model as scope 
 
         return Inertia::render('admin-dashboard/course/index', [
             'courses' => $courses,
@@ -62,7 +63,7 @@ class CourseController extends Controller
                 'min:1',
                 'max:99',
             ],
-        ]);
+        ]);  //The validation must be on form
 
         $course = Course::create($validated);
 
@@ -165,3 +166,6 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully.');
     }
 }
+
+
+// do the same for other controllers as well
