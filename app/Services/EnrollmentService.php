@@ -8,8 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
 {
+    private const SANITIZED_TEXT_FIELDS = [
+        'enrollment_status',
+    ];
+
     public function createEnrollment(array $data): Enrollment
     {
+        $data = $this->sanitizeTextFields($data);
+
         return DB::transaction(function () use ($data) {
             return Enrollment::create($data);
         });
@@ -33,6 +39,7 @@ class EnrollmentService
             return null;
         }
 
+        $data = $this->sanitizeTextFields($data);
         $enrollment->fill($data);
         $enrollment->save();
 
@@ -68,5 +75,16 @@ class EnrollmentService
             'cancelled_enrollments' => Enrollment::where('enrollment_status', 'Cancelled')->count(),
             'pending_enrollments' => Enrollment::where('enrollment_status', 'Pending')->count(),
         ];
+    }
+
+    private function sanitizeTextFields(array $data): array
+    {
+        foreach (self::SANITIZED_TEXT_FIELDS as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = trim(strip_tags($data[$field]));
+            }
+        }
+
+        return $data;
     }
 }

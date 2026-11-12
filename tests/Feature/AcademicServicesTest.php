@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\CourseService;
 use App\Services\EnrollmentService;
 use App\Services\StudentService;
@@ -55,5 +56,72 @@ class AcademicServicesTest extends TestCase
             'cancelled_enrollments' => 0,
             'pending_enrollments' => 0,
         ], $enrollmentService->getEnrollmentStatistics());
+    }
+
+    public function test_services_sanitize_text_fields_before_create_and_update(): void
+    {
+        $courseService = new CourseService;
+        $studentService = new StudentService;
+        $enrollmentService = new EnrollmentService;
+
+        $course = $courseService->createCourse([
+            'course_code' => ' <b>CS-101</b> ',
+            'course_name' => ' <i>Computer Science</i> ',
+            'course_description' => ' <strong>Programming fundamentals</strong> ',
+            'units' => 3,
+        ]);
+
+        $this->assertSame('CS-101', $course->course_code);
+        $this->assertSame('Computer Science', $course->course_name);
+        $this->assertSame('Programming fundamentals', $course->course_description);
+
+        $course = $courseService->updateCourse($course->id, [
+            'course_name' => ' <b>Software Engineering</b> ',
+        ]);
+
+        $this->assertSame('Software Engineering', $course?->course_name);
+
+        $student = $studentService->createStudent([
+            'user_id' => User::factory()->create()->id,
+            'student_firstname' => ' <b>Alex</b> ',
+            'student_lastname' => ' <i>Rivera</i> ',
+            'student_email' => ' <span>alex.service@example.com</span> ',
+            'student_phone' => ' <span>+639123456789</span> ',
+            'student_address' => ' <b>10 Main Street</b> ',
+            'student_gender' => 'Female',
+            'student_birthdate' => '2005-03-15',
+            'student_nationality' => 'Filipino',
+            'student_guardian_name' => 'Jordan Rivera',
+            'student_guardian_address' => '10 Main Street',
+            'student_program' => ' <i>Computer Science</i> ',
+            'student_year' => '2nd Year',
+        ]);
+
+        $this->assertSame('Alex', $student->student_firstname);
+        $this->assertSame('Rivera', $student->student_lastname);
+        $this->assertSame('alex.service@example.com', $student->student_email);
+        $this->assertSame('+639123456789', $student->student_phone);
+        $this->assertSame('Computer Science', $student->student_program);
+
+        $student = $studentService->updateStudent($student->id, [
+            'student_firstname' => ' <b>Sam</b> ',
+        ]);
+
+        $this->assertSame('Sam', $student?->student_firstname);
+
+        $enrollment = $enrollmentService->createEnrollment([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'enrollment_status' => ' <b>Pending</b> ',
+        ]);
+
+        $this->assertSame('Pending', $enrollment->enrollment_status);
+
+        $enrollment = $enrollmentService->updateEnrollment($enrollment->id, [
+            'enrollment_status' => ' <strong>Approved</strong> ',
+        ]);
+
+        $this->assertSame('Approved', $enrollment?->enrollment_status);
     }
 }

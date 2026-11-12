@@ -9,8 +9,26 @@ use Illuminate\Support\Facades\DB;
 
 class StudentService
 {
+    private const SANITIZED_TEXT_FIELDS = [
+        'student_firstname',
+        'student_middlename',
+        'student_lastname',
+        'student_email',
+        'student_phone',
+        'student_address',
+        'student_gender',
+        'student_nationality',
+        'student_religion',
+        'student_guardian_name',
+        'student_guardian_phone',
+        'student_guardian_address',
+        'student_program',
+        'student_year',
+    ];
+
     public function createStudent(array $data): Student
     {
+        $data = $this->sanitizeTextFields($data);
         $this->validateStudentPhone($data['student_phone'] ?? null);
         $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
 
@@ -29,6 +47,7 @@ class StudentService
 
     public function updateStudent(int $id, array $data): ?Student
     {
+        $data = $this->sanitizeTextFields($data);
         $this->validateStudentPhone($data['student_phone'] ?? null);
         $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
 
@@ -41,6 +60,17 @@ class StudentService
         $student->update($data);
 
         return $student->fresh(['user', 'enrollments.course']);
+    }
+
+    private function sanitizeTextFields(array $data): array
+    {
+        foreach (self::SANITIZED_TEXT_FIELDS as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = trim(strip_tags($data[$field]));
+            }
+        }
+
+        return $data;
     }
 
     private function validateStudentPhone(?string $phone): void
