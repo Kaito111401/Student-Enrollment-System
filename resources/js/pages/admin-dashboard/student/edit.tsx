@@ -56,6 +56,14 @@ const fields: Array<{
 const studentYearOptions = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 const studentGenderOptions = ['Male', 'Female'];
 
+function getTodayDate() {
+    const today = new Date();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+
+    return `${today.getFullYear()}-${month}-${day}`;
+}
+
 export default function EditStudent({ student, courses }: { student: Student; courses: CourseOption[] }) {
     const { data, setData, transform, put, processing, errors } = useForm<StudentForm>({
         student_firstname: student.student_firstname,
@@ -156,6 +164,7 @@ export default function EditStudent({ student, courses }: { student: Student; co
                                         value={data[field.name]}
                                         onChange={(event) => setData(field.name, event.target.value)}
                                         required={field.required}
+                                        max={field.name === 'student_birthdate' ? getTodayDate() : undefined}
                                     />
                                 )}
                                 {field.name !== 'student_phone' && field.name !== 'student_guardian_phone' && errors[field.name] && (

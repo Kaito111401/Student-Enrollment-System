@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EnrollmentRequest;
 use App\Models\Enrollment;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class EnrollmentController extends Controller
 {
     public function index()
     {
-        $enrollments = Enrollment::with(['student', 'course'])->latest()->get();
+        $enrollments = Enrollment::with(['student', 'course'])->latest()->paginate(10);
 
         return request()->expectsJson()
             ? response()->json($enrollments)
@@ -25,17 +25,9 @@ class EnrollmentController extends Controller
         return redirect()->route('enrollments.index');
     }
 
-    public function store(Request $request)
+    public function store(EnrollmentRequest $request)
     {
-        $enrollment = Enrollment::create($request->validate([
-            'student_id' => ['required', 'integer', 'exists:students,id'],
-            'course_id' => ['required', 'integer', 'exists:courses,id'],
-            'enrollment_date' => ['required', 'date'],
-            'enrollment_status' => [
-                'sometimes',
-                Rule::in(['Pending', 'Approved', 'Cancelled']),
-            ],
-        ]));
+        $enrollment = Enrollment::create($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($enrollment->load(['student', 'course']), 201);
@@ -58,18 +50,9 @@ class EnrollmentController extends Controller
         return redirect()->route('enrollments.index');
     }
 
-    public function update(Request $request, Enrollment $enrollment)
+    public function update(EnrollmentRequest $request, Enrollment $enrollment)
     {
-        $required = $request->isMethod('patch') ? 'sometimes' : 'required';
-        $enrollment->update($request->validate([
-            'student_id' => [$required, 'integer', 'exists:students,id'],
-            'course_id' => [$required, 'integer', 'exists:courses,id'],
-            'enrollment_date' => [$required, 'date'],
-            'enrollment_status' => [
-                $required,
-                Rule::in(['Pending', 'Approved', 'Cancelled']),
-            ],
-        ]));
+        $enrollment->update($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($enrollment->fresh(['student', 'course']));

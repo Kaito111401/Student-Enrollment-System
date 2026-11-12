@@ -2,25 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CourseRequest;
 use App\Models\Course;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CourseController extends Controller
 {
+    //salaaaaaaaaaa
     /**
      * Display all courses.
      */
     public function index()
     {
-        $courses = Course::select([
-            'id',
-            'course_code',
-            'course_name',
-            'course_description',
-            'units',
-        ])->latest()->get();
+        $courses = Course::forIndex()->paginate(10);
 
         return Inertia::render('admin-dashboard/course/index', [
             'courses' => $courses,
@@ -38,33 +33,9 @@ class CourseController extends Controller
     /**
      * Save a new course.
      */
-    public function store(Request $request)
+    public function store(CourseRequest $request)
     {
-        $validated = $request->validate([
-            'course_code' => [
-                'required',
-                'string',
-                'max:255',
-                'unique:courses,course_code',
-            ],
-            'course_name' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'course_description' => [
-                'required',
-                'string',
-            ],
-            'units' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:99',
-            ],
-        ]);
-
-        $course = Course::create($validated);
+        $course = Course::create($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($course, 201);
@@ -102,14 +73,14 @@ class CourseController extends Controller
             'course_code' => [
                 $required,
                 'string',
-                'max:10',
+                'max:255',
                 Rule::unique('courses', 'course_code')
                     ->ignore($course->id),
             ],
             'course_name' => [
                 $required,
                 'string',
-                'max:50',
+                'max:255',
             ],
             'course_description' => [
                 $required,
@@ -165,3 +136,6 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully.');
     }
 }
+
+
+// do the same for other controllers as well

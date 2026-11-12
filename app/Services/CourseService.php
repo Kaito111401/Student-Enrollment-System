@@ -10,8 +10,16 @@ use Illuminate\Support\Facades\DB;
 
 class CourseService
 {
+    private const SANITIZED_TEXT_FIELDS = [
+        'course_code',
+        'course_name',
+        'course_description',
+    ];
+
     public function createCourse(array $data): Course
     {
+        $data = $this->sanitizeTextFields($data);
+
         return DB::transaction(fn () => Course::create($data));
     }
 
@@ -33,6 +41,7 @@ class CourseService
             return null;
         }
 
+        $data = $this->sanitizeTextFields($data);
         $course->update($data);
 
         return $course->fresh('enrollments.student');
@@ -84,5 +93,16 @@ class CourseService
             ->with('enrollments')
             ->latest()
             ->get();
+    }
+
+    private function sanitizeTextFields(array $data): array
+    {
+        foreach (self::SANITIZED_TEXT_FIELDS as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = trim(strip_tags($data[$field]));
+            }
+        }
+
+        return $data;
     }
 }

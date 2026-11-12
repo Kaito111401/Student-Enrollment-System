@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +37,109 @@ class AcademicResourcesTest extends TestCase
 
         $this->deleteJson(route('courses.destroy', $courseId))->assertNoContent();
         $this->assertDatabaseMissing('courses', ['id' => $courseId]);
+    }
+
+    public function test_course_index_lists_selected_fields_with_latest_course_first(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Course::factory()->create([
+            'course_code' => 'OLD-101',
+            'created_at' => now()->subDay(),
+        ]);
+        $latestCourse = Course::factory()->create([
+            'course_code' => 'NEW-101',
+            'created_at' => now(),
+        ]);
+
+        $this->get(route('courses.index'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/course/index')
+                ->has('courses.data', 2)
+                ->where('courses.data.0.id', $latestCourse->id)
+                ->where('courses.data.0.course_code', 'NEW-101')
+                ->where('courses.data.0.course_name', $latestCourse->course_name)
+                ->where('courses.data.0.course_description', $latestCourse->course_description)
+                ->where('courses.data.0.units', $latestCourse->units));
+    }
+
+    public function test_student_index_lists_selected_fields_with_latest_student_first(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Student::factory()->create([
+            'student_firstname' => 'Older',
+            'created_at' => now()->subDay(),
+        ]);
+        $latestStudent = Student::factory()->create([
+            'student_firstname' => 'Latest',
+            'created_at' => now(),
+        ]);
+
+        $this->get(route('students.index'))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/index')
+                ->has('students.data', 2)
+                ->where('students.data.0.id', $latestStudent->id)
+                ->where('students.data.0.user_id', $latestStudent->user_id)
+                ->where('students.data.0.student_firstname', 'Latest')
+                ->where('students.data.0.student_lastname', $latestStudent->student_lastname)
+                ->where('students.data.0.student_email', $latestStudent->student_email)
+                ->where('students.data.0.student_year', $latestStudent->student_year));
+    }
+
+    public function test_academic_index_pages_limit_results_to_ten_and_allow_next_page(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $courses = Course::factory()->count(11)->create();
+        $students = Student::factory()->count(11)->create();
+        $student = $students->first();
+        $course = $courses->first();
+
+        foreach (range(1, 11) as $index) {
+            Enrollment::create([
+                'student_id' => $student->id,
+                'course_id' => $course->id,
+                'enrollment_date' => now()->subDays($index),
+            ]);
+        }
+
+        $this->get(route('courses.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 10)
+                ->where('courses.per_page', 10)
+                ->where('courses.total', 11));
+
+        $this->get(route('students.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('students.data', 10)
+                ->where('students.per_page', 10)
+                ->where('students.total', 11));
+
+        $this->get(route('enrollments.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('enrollments.data', 10)
+                ->where('enrollments.per_page', 10)
+                ->where('enrollments.total', 11));
+
+        $this->get(route('courses.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 1)
+                ->where('courses.current_page', 2));
+
+        $this->get(route('students.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('students.data', 1)
+                ->where('students.current_page', 2));
+
+        $this->get(route('enrollments.index', ['page' => 2]))
+            ->assertInertia(fn ($page) => $page
+                ->has('enrollments.data', 1)
+                ->where('enrollments.current_page', 2));
+
+        $this->getJson(route('enrollments.index'))
+            ->assertOk()
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('per_page', 10);
     }
 
     public function test_course_units_must_be_between_one_and_two_digits(): void
@@ -138,6 +242,37 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors('student_gender');
     }
 
+    public function test_student_birthdate_cannot_be_in_the_future(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $payload = [
+            'user_id' => $user->id,
+            'student_firstname' => 'Alex',
+            'student_lastname' => 'Rivera',
+            'student_email' => 'alex.birthdate@example.com',
+            'student_address' => '10 Main Street',
+            'student_gender' => 'Male',
+            'student_birthdate' => now()->addDay()->toDateString(),
+            'student_nationality' => 'Filipino',
+            'student_guardian_name' => 'Jordan Rivera',
+            'student_guardian_address' => '10 Main Street',
+        ];
+
+        $this->postJson(route('students.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('student_birthdate');
+
+        $payload['student_birthdate'] = now()->toDateString();
+        $response = $this->postJson(route('students.store'), $payload)->assertCreated();
+        $studentId = $response->json('id');
+
+        $this->patchJson(route('students.update', $studentId), [
+            'student_birthdate' => now()->addDay()->toDateString(),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_birthdate');
+    }
+
     public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
     {
         $this->actingAs(User::factory()->create());
@@ -188,10 +323,17 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
 
         $this->patchJson(route('students.update', $response->json('id')), [
-            'student_phone' => '+630000000000',
-            'student_guardian_phone' => '+630000000000',
+            'student_phone' => '+631111112345',
+            'student_guardian_phone' => '+631111112345',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
+
+        $this->patchJson(route('students.update', $response->json('id')), [
+            'student_phone' => '+630000012345',
+            'student_guardian_phone' => '+630000012345',
+        ])->assertOk()
+            ->assertJsonPath('student_phone', '+630000012345')
+            ->assertJsonPath('student_guardian_phone', '+630000012345');
     }
 
     public function test_enrollment_resource_validates_relations_and_supports_updates(): void
