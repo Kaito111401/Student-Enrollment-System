@@ -36,13 +36,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     const highlights = [
-        { icon: BookOpenCheck, title: 'Course enrollment', description: 'Manage classes, schedules, and academic loads in one place.' },
-        { icon: ShieldCheck, title: 'Secure access', description: 'Protected student and admin experiences with trusted authentication.' },
+        { icon: BookOpenCheck, title: 'Continue your enrollment', description: 'Pick up where you left off on your journey to college.' },
+        { icon: ShieldCheck, title: 'Your secure student account', description: 'Sign in to access your student enrollment portal.' },
     ];
 
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Student Login" />
 
             <div className="min-h-svh bg-slate-950 text-slate-100">
                 <div className="mx-auto grid min-h-svh max-w-7xl lg:grid-cols-[1.15fr_0.85fr]">
@@ -55,22 +55,25 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                     <GraduationCap className="h-6 w-6 text-cyan-300" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-medium uppercase tracking-[0.28em] text-cyan-100/75">Student portal</p>
-                                    <h2 className="text-2xl font-semibold text-white">Enrollment System</h2>
+                                    <p className="text-xs font-medium tracking-[0.28em] text-cyan-100/75 uppercase">Student portal</p>
+                                    <h2 className="text-2xl font-semibold text-white">Student Hub</h2>
                                 </div>
                             </div>
 
                             <div className="space-y-8">
                                 <div className="space-y-4">
-                                    <p className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200/80">Welcome back</p>
-                                    <h1 className="max-w-lg text-4xl font-semibold leading-tight text-white xl:text-5xl">
-                                        Streamline every moment of student success.
+                                    <p className="text-sm font-medium tracking-[0.2em] text-cyan-200/80 uppercase">Welcome back</p>
+                                    <h1 className="max-w-lg text-4xl leading-tight font-semibold text-white xl:text-5xl">
+                                        Your college journey is waiting.
                                     </h1>
                                 </div>
 
                                 <div className="space-y-4">
                                     {highlights.map(({ icon: Icon, title, description }) => (
-                                        <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
+                                        <div
+                                            key={title}
+                                            className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
+                                        >
                                             <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/15 text-cyan-200 ring-1 ring-cyan-300/20">
                                                 <Icon className="h-5 w-5" />
                                             </div>
@@ -84,7 +87,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             </div>
 
                             <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/10 p-4 text-sm text-cyan-50 shadow-lg shadow-cyan-950/25">
-                                <p className="font-medium">“A smooth enrollment experience helps students focus on learning, not administration.”</p>
+                                <p className="font-medium">“Every step toward college is a step toward your future.”</p>
                             </div>
                         </div>
                     </aside>
@@ -96,17 +99,17 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                     <GraduationCap className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-[0.25em] text-slate-500">Portal</p>
+                                    <p className="text-[11px] font-medium tracking-[0.25em] text-slate-500 uppercase">Student portal</p>
                                     <span className="text-lg font-semibold">Student hub</span>
                                 </div>
                             </Link>
 
                             <div className="mb-8 space-y-2">
-                                <span className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-700">
-                                    Secure access
+                                <span className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium tracking-[0.2em] text-cyan-700 uppercase">
+                                    Continue your enrollment
                                 </span>
                                 <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Welcome back</h2>
-                                <p className="text-sm text-slate-600">Sign in to continue managing your academic journey.</p>
+                                <p className="text-sm text-slate-600">Sign in to continue your college enrollment journey.</p>
                             </div>
 
                             <form className="space-y-5" onSubmit={submit}>
@@ -136,7 +139,11 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                                 Password
                                             </Label>
                                             {canResetPassword && (
-                                                <TextLink href={route('password.request')} className="text-sm text-cyan-700 hover:text-cyan-800" tabIndex={5}>
+                                                <TextLink
+                                                    href={route('password.request')}
+                                                    className="text-sm text-cyan-700 hover:text-cyan-800"
+                                                    tabIndex={5}
+                                                >
                                                     Forgot password?
                                                 </TextLink>
                                             )}
@@ -171,18 +178,27 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                     </div>
                                 </div>
 
-                                <Button type="submit" className="mt-2 h-11 w-full rounded-xl bg-slate-900 text-sm font-medium text-white hover:bg-slate-800" tabIndex={4} disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    className="mt-2 h-11 w-full rounded-xl bg-slate-900 text-sm font-medium text-white hover:bg-slate-800"
+                                    tabIndex={4}
+                                    disabled={processing}
+                                >
                                     {processing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                                    <span>{processing ? 'Signing in...' : 'Log in'}</span>
+                                    <span>{processing ? 'Signing in...' : 'Sign in to your portal'}</span>
                                 </Button>
                             </form>
 
-                            {status && <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-700">{status}</div>}
+                            {status && (
+                                <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-700">
+                                    {status}
+                                </div>
+                            )}
 
                             <div className="mt-6 text-center text-sm text-slate-600">
                                 Don&apos;t have an account?{' '}
                                 <TextLink href={route('register')} tabIndex={5} className="font-medium text-cyan-700 hover:text-cyan-800">
-                                    Create one
+                                    Create a student account
                                 </TextLink>
                             </div>
                         </div>

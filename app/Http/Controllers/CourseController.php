@@ -6,10 +6,10 @@ use App\Http\Requests\CourseRequest;
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
-    //salaaaaaaaaaa
     /**
      * Display all courses.
      */

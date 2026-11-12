@@ -79,7 +79,7 @@ class StudentService
             return;
         }
 
-        if (! preg_match('/^\+63[0-9]{10}$/', $phone)) {
+        if (! preg_match('/^\+639[0-9]{10}$/', $phone)) {
             throw new \InvalidArgumentException('Phone numbers must start with +63 and contain exactly 10 additional digits.');
         }
     }

@@ -5,28 +5,28 @@ import { ArrowDown, ArrowRight, BookOpenCheck, CalendarDays, Check, ClipboardChe
 const features = [
     {
         icon: BookOpenCheck,
-        title: 'Find the right courses',
-        description: 'Explore course information and build a clear picture of your academic options.',
+        title: 'Explore college programs',
+        description: 'Discover course options and find a program that fits your goals.',
         color: 'bg-cyan-100 text-cyan-800',
     },
     {
         icon: ClipboardCheck,
-        title: 'Keep enrollment organized',
-        description: 'Bring student and enrollment details together in one streamlined system.',
+        title: 'Apply for enrollment online',
+        description: 'Get started on your college enrollment from wherever you are.',
         color: 'bg-indigo-100 text-indigo-800',
     },
     {
         icon: CalendarDays,
-        title: 'Stay on top of progress',
-        description: 'Follow enrollment updates and keep the next step in your academic journey in view.',
+        title: 'Know what comes next',
+        description: 'Keep track of the steps toward starting your college journey.',
         color: 'bg-amber-100 text-amber-800',
     },
 ];
 
 const steps = [
-    { number: '01', title: 'Create your account', description: 'Register with your name and email to get started.' },
-    { number: '02', title: 'Explore courses', description: 'Review available courses and the details that matter.' },
-    { number: '03', title: 'Manage enrollment', description: 'Keep enrollment information accessible in one place.' },
+    { number: '01', title: 'Create your account', description: 'Sign up with your name and email to begin.' },
+    { number: '02', title: 'Choose your program', description: 'Explore college courses and find the right fit for you.' },
+    { number: '03', title: 'Start your enrollment', description: 'Complete the next steps toward joining the college.' },
 ];
 
 export default function Welcome() {
@@ -34,11 +34,8 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Student Enrollment System">
-                <meta
-                    name="description"
-                    content="A simpler way to manage student enrollment, courses, and academic information."
-                />
+            <Head title="Enroll in College Online | Student Hub">
+                <meta name="description" content="Explore college programs and take the first steps toward enrollment online with Student Hub." />
             </Head>
 
             <div className="min-h-screen overflow-hidden bg-[#f7f9fc] text-slate-900">
@@ -49,8 +46,8 @@ export default function Welcome() {
                                 <GraduationCap className="h-5 w-5" />
                             </span>
                             <span>
-                                <span className="block text-[10px] font-semibold uppercase tracking-[0.23em] text-slate-500">Student portal</span>
-                                <span className="block text-base font-semibold leading-tight text-slate-900">Student Hub</span>
+                                <span className="block text-[10px] font-semibold tracking-[0.23em] text-slate-500 uppercase">Student portal</span>
+                                <span className="block text-base leading-tight font-semibold text-slate-900">Student Hub</span>
                             </span>
                         </Link>
 
@@ -69,7 +66,7 @@ export default function Welcome() {
                                     href={route('dashboard')}
                                     className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-800"
                                 >
-                                    Go to dashboard <ArrowRight className="h-4 w-4" />
+                                    Go to your portal <ArrowRight className="h-4 w-4" />
                                 </Link>
                             ) : (
                                 <>
@@ -83,7 +80,7 @@ export default function Welcome() {
                                         href={route('register')}
                                         className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-800 sm:px-5"
                                     >
-                                        Get started <ArrowRight className="h-4 w-4" />
+                                        Start your enrollment <ArrowRight className="h-4 w-4" />
                                     </Link>
                                 </>
                             )}
@@ -94,18 +91,18 @@ export default function Welcome() {
                 <main>
                     <section className="relative isolate">
                         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_20%,rgba(34,211,238,0.12),transparent_35%),linear-gradient(180deg,#ffffff_0%,#f7f9fc_100%)]" />
-                        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:px-10 lg:pb-28 lg:pt-24">
+                        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_0.95fr] lg:gap-16 lg:px-10 lg:pt-24 lg:pb-28">
                             <div className="max-w-2xl">
                                 <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-cyan-900">
                                     <Sparkles className="h-3.5 w-3.5" />
-                                    A clearer path to enrollment
+                                    Your college journey starts here
                                 </div>
-                                <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                                    Make room for
-                                    <span className="block text-cyan-700">what comes next.</span>
+                                <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+                                    Take the first step
+                                    <span className="block text-cyan-700">toward college.</span>
                                 </h1>
                                 <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-                                    Manage student enrollment and course information with less friction—so you can focus on the academic journey ahead.
+                                    Explore college programs and start your enrollment online—all in one place, at your own pace.
                                 </p>
 
                                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -113,14 +110,14 @@ export default function Welcome() {
                                         href={auth.user ? route('dashboard') : route('register')}
                                         className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 text-sm font-semibold text-white shadow-lg shadow-slate-900/10 transition hover:-translate-y-0.5 hover:bg-slate-800"
                                     >
-                                        {auth.user ? 'Open dashboard' : 'Create your account'}
+                                        {auth.user ? 'Continue to your portal' : 'Create your account'}
                                         <ArrowRight className="h-4 w-4" />
                                     </Link>
                                     <a
                                         href="#features"
                                         className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                                     >
-                                        Explore the portal <ArrowDown className="h-4 w-4" />
+                                        See how it works <ArrowDown className="h-4 w-4" />
                                     </a>
                                 </div>
 
@@ -131,7 +128,7 @@ export default function Welcome() {
                                     </span>
                                     <span className="inline-flex items-center gap-2">
                                         <Check className="h-4 w-4 text-cyan-700" />
-                                        Clear, connected information
+                                        Your next steps, made clear
                                     </span>
                                 </div>
                             </div>
@@ -145,21 +142,23 @@ export default function Welcome() {
                                                 <GraduationCap className="h-5 w-5" />
                                             </span>
                                             <div>
-                                                <p className="text-sm font-semibold text-slate-900">Academic overview</p>
-                                                <p className="mt-0.5 text-xs text-slate-500">Your enrollment at a glance</p>
+                                                <p className="text-sm font-semibold text-slate-900">Your enrollment journey</p>
+                                                <p className="mt-0.5 text-xs text-slate-500">Your path to starting college</p>
                                             </div>
                                         </div>
-                                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">Portal preview</span>
+                                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                                            Portal preview
+                                        </span>
                                     </div>
 
                                     <div className="grid gap-3 py-5 sm:grid-cols-2">
                                         <div className="rounded-2xl bg-slate-50 p-4">
                                             <div className="flex items-center justify-between">
-                                                <span className="text-xs font-medium text-slate-500">Course catalog</span>
+                                                <span className="text-xs font-medium text-slate-500">College programs</span>
                                                 <BookOpenCheck className="h-4 w-4 text-cyan-700" />
                                             </div>
-                                            <p className="mt-5 text-lg font-semibold text-slate-900">Explore courses</p>
-                                            <p className="mt-1 text-xs text-slate-500">Browse academic options</p>
+                                            <p className="mt-5 text-lg font-semibold text-slate-900">Find your program</p>
+                                            <p className="mt-1 text-xs text-slate-500">Explore your course options</p>
                                             <div className="mt-4 h-1.5 rounded-full bg-slate-200">
                                                 <div className="h-1.5 w-3/4 rounded-full bg-cyan-600" />
                                             </div>
@@ -169,8 +168,8 @@ export default function Welcome() {
                                                 <span className="text-xs font-medium text-slate-500">Enrollment</span>
                                                 <ClipboardCheck className="h-4 w-4 text-indigo-700" />
                                             </div>
-                                            <p className="mt-5 text-lg font-semibold text-slate-900">Stay organized</p>
-                                            <p className="mt-1 text-xs text-slate-500">Keep details in one place</p>
+                                            <p className="mt-5 text-lg font-semibold text-slate-900">Apply online</p>
+                                            <p className="mt-1 text-xs text-slate-500">Take the next step from anywhere</p>
                                             <div className="mt-4 h-1.5 rounded-full bg-slate-200">
                                                 <div className="h-1.5 w-2/3 rounded-full bg-indigo-500" />
                                             </div>
@@ -180,13 +179,13 @@ export default function Welcome() {
                                     <div className="rounded-2xl border border-slate-100 bg-white p-4">
                                         <div className="mb-4 flex items-center justify-between">
                                             <div>
-                                                <p className="text-sm font-semibold text-slate-900">Your next steps</p>
-                                                <p className="mt-1 text-xs text-slate-500">A simple path to get moving</p>
+                                                <p className="text-sm font-semibold text-slate-900">Your path to college</p>
+                                                <p className="mt-1 text-xs text-slate-500">A simple guide to getting started</p>
                                             </div>
                                             <CalendarDays className="h-5 w-5 text-slate-400" />
                                         </div>
                                         <div className="space-y-3">
-                                            {['Set up your account', 'Review course information', 'Manage your enrollment'].map((item, index) => (
+                                            {['Create your account', 'Choose your program', 'Start your enrollment'].map((item, index) => (
                                                 <div key={item} className="flex items-center gap-3">
                                                     <span
                                                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
@@ -201,7 +200,7 @@ export default function Welcome() {
                                             ))}
                                         </div>
                                     </div>
-                                    <p className="mt-4 text-center text-[11px] text-slate-400">A preview of the student enrollment experience</p>
+                                    <p className="mt-4 text-center text-[11px] text-slate-400">A preview of your online enrollment journey</p>
                                 </div>
                             </div>
                         </div>
@@ -210,12 +209,12 @@ export default function Welcome() {
                     <section id="features" className="scroll-mt-20 border-y border-slate-200/80 bg-white py-20 sm:py-24">
                         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
                             <div className="mx-auto max-w-2xl text-center">
-                                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">Built around your needs</p>
+                                <p className="text-xs font-semibold tracking-[0.2em] text-cyan-800 uppercase">Made for future students</p>
                                 <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-                                    The essentials, all in one place.
+                                    Your first steps, all in one place.
                                 </h2>
                                 <p className="mt-4 text-base leading-7 text-slate-600">
-                                    A more organized way to work with the information behind every enrollment.
+                                    Find a course, get ready to apply, and take the next step toward college.
                                 </p>
                             </div>
 
@@ -231,7 +230,7 @@ export default function Welcome() {
                                         <h3 className="mt-5 text-lg font-semibold text-slate-900">{title}</h3>
                                         <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
                                         <span className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-cyan-800 transition group-hover:gap-2">
-                                            Learn more <ArrowRight className="h-4 w-4" />
+                                            Get started <ArrowRight className="h-4 w-4" />
                                         </span>
                                     </article>
                                 ))}
@@ -242,19 +241,19 @@ export default function Welcome() {
                     <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-24">
                         <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-20 lg:px-10">
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-800">Getting started</p>
+                                <p className="text-xs font-semibold tracking-[0.2em] text-cyan-800 uppercase">Getting started</p>
                                 <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
                                     A few steps.
                                     <span className="block text-slate-500">A clearer start.</span>
                                 </h2>
                                 <p className="mt-5 max-w-md text-base leading-7 text-slate-600">
-                                    Set up your account and find the tools you need to keep student enrollment organized.
+                                    Create an account, explore your options, and begin your college enrollment online.
                                 </p>
                                 <Link
                                     href={auth.user ? route('dashboard') : route('register')}
                                     className="mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-cyan-700 px-5 text-sm font-semibold text-white transition hover:bg-cyan-800"
                                 >
-                                    {auth.user ? 'Go to dashboard' : 'Get started today'} <ArrowRight className="h-4 w-4" />
+                                    {auth.user ? 'Go to your portal' : 'Start your enrollment'} <ArrowRight className="h-4 w-4" />
                                 </Link>
                             </div>
 
@@ -280,17 +279,15 @@ export default function Welcome() {
                                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/15 text-cyan-300">
                                     <GraduationCap className="h-6 w-6" />
                                 </span>
-                                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                                    Ready to take the next step?
-                                </h2>
+                                <h2 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Ready to take the next step?</h2>
                                 <p className="mt-4 text-base leading-7 text-slate-300">
-                                    Create an account and make your academic information easier to manage.
+                                    Create your account and take the next step toward enrolling in college.
                                 </p>
                                 <Link
                                     href={auth.user ? route('dashboard') : route('register')}
                                     className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-slate-900 transition hover:bg-cyan-50"
                                 >
-                                    {auth.user ? 'Open your dashboard' : 'Create your account'} <ArrowRight className="h-4 w-4" />
+                                    {auth.user ? 'Continue to your portal' : 'Create your account'} <ArrowRight className="h-4 w-4" />
                                 </Link>
                             </div>
                         </div>
@@ -307,7 +304,7 @@ export default function Welcome() {
                         <div className="flex items-center gap-5 text-sm font-medium text-slate-600">
                             {auth.user ? (
                                 <Link href={route('dashboard')} className="transition hover:text-slate-950">
-                                    Dashboard
+                                    My portal
                                 </Link>
                             ) : (
                                 <>

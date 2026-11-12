@@ -32,13 +32,13 @@ export default function Register() {
     };
 
     const highlights = [
-        { icon: BookOpenCheck, title: 'Your academic hub', description: 'Keep enrollment and course details together in one convenient place.' },
-        { icon: ShieldCheck, title: 'A secure start', description: 'Your account keeps your student information protected.' },
+        { icon: BookOpenCheck, title: 'Explore college programs', description: 'Discover course options and find a path that fits your goals.' },
+        { icon: ShieldCheck, title: 'A secure first step', description: 'Create a protected account to begin your online enrollment journey.' },
     ];
 
     return (
         <>
-            <Head title="Create account" />
+            <Head title="Create Your Student Account" />
 
             <div className="min-h-svh bg-slate-950 text-slate-100">
                 <div className="mx-auto grid min-h-svh max-w-7xl lg:grid-cols-[1.15fr_0.85fr]">
@@ -51,25 +51,28 @@ export default function Register() {
                                     <GraduationCap className="h-6 w-6 text-cyan-300" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-medium uppercase tracking-[0.28em] text-cyan-100/75">Student portal</p>
-                                    <h2 className="text-2xl font-semibold text-white">Enrollment System</h2>
+                                    <p className="text-xs font-medium tracking-[0.28em] text-cyan-100/75 uppercase">Student portal</p>
+                                    <h2 className="text-2xl font-semibold text-white">Student Hub</h2>
                                 </div>
                             </div>
 
                             <div className="space-y-8">
                                 <div className="space-y-4">
-                                    <p className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-200/80">Get started</p>
-                                    <h1 className="max-w-lg text-4xl font-semibold leading-tight text-white xl:text-5xl">
-                                        Your next chapter starts with one simple step.
+                                    <p className="text-sm font-medium tracking-[0.2em] text-cyan-200/80 uppercase">Start your college journey</p>
+                                    <h1 className="max-w-lg text-4xl leading-tight font-semibold text-white xl:text-5xl">
+                                        Your future starts with a first step.
                                     </h1>
                                     <p className="max-w-lg text-base leading-relaxed text-slate-300">
-                                        Create your account to access your student enrollment and course information.
+                                        Create your account to explore college programs and begin your enrollment online.
                                     </p>
                                 </div>
 
                                 <div className="space-y-4">
                                     {highlights.map(({ icon: Icon, title, description }) => (
-                                        <div key={title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm">
+                                        <div
+                                            key={title}
+                                            className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm"
+                                        >
                                             <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/15 text-cyan-200 ring-1 ring-cyan-300/20">
                                                 <Icon className="h-5 w-5" />
                                             </div>
@@ -83,7 +86,7 @@ export default function Register() {
                             </div>
 
                             <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/10 p-4 text-sm text-cyan-50 shadow-lg shadow-cyan-950/25">
-                                <p className="font-medium">One account brings your academic essentials within reach.</p>
+                                <p className="font-medium">One account is your first step toward enrolling in college.</p>
                             </div>
                         </div>
                     </aside>
@@ -95,17 +98,17 @@ export default function Register() {
                                     <GraduationCap className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <p className="text-[11px] font-medium uppercase tracking-[0.25em] text-slate-500">Portal</p>
+                                    <p className="text-[11px] font-medium tracking-[0.25em] text-slate-500 uppercase">Student portal</p>
                                     <span className="text-lg font-semibold">Student hub</span>
                                 </div>
                             </Link>
 
                             <div className="mb-6 space-y-2">
-                                <span className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-cyan-700">
-                                    Create your account
+                                <span className="inline-flex rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium tracking-[0.2em] text-cyan-700 uppercase">
+                                    Your college journey
                                 </span>
-                                <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Join the portal</h2>
-                                <p className="text-sm text-slate-600">Enter your details to get started with your student account.</p>
+                                <h2 className="text-3xl font-semibold tracking-tight text-slate-900">Create your student account</h2>
+                                <p className="text-sm text-slate-600">Enter your details to get started with your online college enrollment.</p>
                             </div>
 
                             <form className="space-y-4" onSubmit={submit}>
@@ -188,9 +191,14 @@ export default function Register() {
                                     </div>
                                 </div>
 
-                                <Button type="submit" className="mt-2 h-11 w-full rounded-xl bg-slate-900 text-sm font-medium text-white hover:bg-slate-800" tabIndex={5} disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    className="mt-2 h-11 w-full rounded-xl bg-slate-900 text-sm font-medium text-white hover:bg-slate-800"
+                                    tabIndex={5}
+                                    disabled={processing}
+                                >
                                     {processing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                                    <span>{processing ? 'Creating account...' : 'Create account'}</span>
+                                    <span>{processing ? 'Creating account...' : 'Create student account'}</span>
                                 </Button>
                             </form>
 
