@@ -10,6 +10,7 @@ use App\Services\StudentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,7 +69,7 @@ class StudentController extends Controller
 
     public function update(StudentRequest $request, Student $student): JsonResponse|RedirectResponse
     {
-        $student = $this->studentService->updateStudent($student->id, $request->validated());
+        $student = $this->studentService->updateStudent((int) $student->getKey(), $request->validated());
 
         abort_if($student === null, 404);
 
@@ -81,9 +82,9 @@ class StudentController extends Controller
             ->with('success', 'Student information updated successfully.');
     }
 
-    public function destroy(Request $request, Student $student): JsonResponse|RedirectResponse
+    public function destroy(Request $request, Student $student): JsonResponse|RedirectResponse|HttpResponse
     {
-        abort_unless($this->studentService->deleteStudent($student->id), 404);
+        abort_unless($this->studentService->deleteStudent((int) $student->getKey()), 404);
 
         if ($request->expectsJson()) {
             return response()->noContent();
@@ -112,7 +113,7 @@ class StudentController extends Controller
 
     public function enroll(Request $request, Course $course): RedirectResponse
     {
-        $enrollment = $this->studentService->enrollStudentInCourse($request->user()->id, $course->id);
+        $enrollment = $this->studentService->enrollStudentInCourse($request->user()->id, (int) $course->getKey());
 
         if ($enrollment === null) {
             return redirect()
