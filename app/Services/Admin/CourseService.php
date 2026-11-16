@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class CourseService
@@ -21,6 +22,11 @@ class CourseService
         $data = $this->sanitizeTextFields($data);
 
         return DB::transaction(fn () => Course::create($data));
+    }
+
+    public function getPaginatedCourses(int $perPage = 10): LengthAwarePaginator
+    {
+        return Course::forIndex()->paginate($perPage);
     }
 
     public function getAllCourses(): Collection
@@ -79,20 +85,6 @@ class CourseService
             )->count(),
             'enrollment_count' => Enrollment::where('course_id', $courseId)->count(),
         ];
-    }
-
-    public function getAvailableCourses(): Collection
-    {
-        return $this->getAllCourses();
-    }
-
-    public function getCoursesForStudent(int $studentId): Collection
-    {
-        return Course::query()
-            ->whereHas('enrollments', fn ($query) => $query->where('student_id', $studentId))
-            ->with('enrollments')
-            ->latest()
-            ->get();
     }
 
     private function sanitizeTextFields(array $data): array

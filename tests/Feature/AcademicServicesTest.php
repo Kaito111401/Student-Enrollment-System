@@ -6,9 +6,11 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\CourseService;
-use App\Services\EnrollmentService;
-use App\Services\StudentService;
+use App\Services\Admin\CourseService as AdminCourseService;
+use App\Services\Admin\EnrollmentService as AdminEnrollmentService;
+use App\Services\Admin\StudentService as AdminStudentService;
+use App\Services\Student\CourseService as StudentCourseService;
+use App\Services\Student\EnrollmentService as StudentEnrollmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,13 +32,15 @@ class AcademicServicesTest extends TestCase
             'enrollment_status' => 'Approved',
         ]);
 
-        $studentService = new StudentService;
-        $courseService = new CourseService;
-        $enrollmentService = new EnrollmentService;
+        $studentService = new AdminStudentService;
+        $courseService = new AdminCourseService;
+        $enrollmentService = new AdminEnrollmentService;
+        $studentCourseService = new StudentCourseService;
+        $studentEnrollmentService = new StudentEnrollmentService;
 
         $this->assertCount(1, $studentService->getAllStudents());
         $this->assertSame($student->id, $studentService->getStudentById($student->id)?->id);
-        $this->assertCount(1, $studentService->getCoursesForStudent($student->id));
+        $this->assertCount(1, $studentCourseService->getCoursesForStudent($student->id));
         $this->assertCount(1, $studentService->getStudentsByProgram('Computer Science'));
         $this->assertCount(1, $studentService->getStudentsByDepartment('Computer Science'));
         $this->assertCount(1, $studentService->getActiveStudents());
@@ -46,9 +50,10 @@ class AcademicServicesTest extends TestCase
         $this->assertCount(1, $courseService->getAllCourses());
         $this->assertSame($course->id, $courseService->getCourseById($course->id)?->id);
         $this->assertCount(1, $courseService->getStudentsInCourse($course->id));
-        $this->assertCount(1, $courseService->getAvailableCourses());
+        $this->assertCount(1, $studentCourseService->getAvailableCourses());
         $this->assertSame($course->course_name, $courseService->getCourseEnrollmentStats($course->id)['course_name']);
-        $this->assertCount(1, $courseService->getCoursesForStudent($student->id));
+        $this->assertCount(1, $studentCourseService->getCoursesForStudent($student->id));
+        $this->assertCount(1, $studentEnrollmentService->getEnrollmentsByStudentId($student->id));
 
         $this->assertSame([
             'total_enrollments' => 1,
@@ -60,9 +65,9 @@ class AcademicServicesTest extends TestCase
 
     public function test_services_sanitize_text_fields_before_create_and_update(): void
     {
-        $courseService = new CourseService;
-        $studentService = new StudentService;
-        $enrollmentService = new EnrollmentService;
+        $courseService = new AdminCourseService;
+        $studentService = new AdminStudentService;
+        $enrollmentService = new AdminEnrollmentService;
 
         $course = $courseService->createCourse([
             'course_code' => ' <b>CS-101</b> ',

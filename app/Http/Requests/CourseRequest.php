@@ -20,10 +20,10 @@ class CourseRequest extends FormRequest
             'course_code' => [
                 $required,
                 'string',
-                'max:24',
+                'max:255',
                 Rule::unique('courses', 'course_code')->ignore($this->route('course')),
             ],
-            'course_name' => [$required, 'string', 'max:50'],
+            'course_name' => [$required, 'string', 'max:255'],
             'course_description' => [$required, 'string'],
             'units' => [$required, 'integer', 'min:1', 'max:99'],
         ];

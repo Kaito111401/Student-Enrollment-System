@@ -1,21 +1,22 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\CourseRequest;
 use App\Models\Course;
+use App\Services\Admin\CourseService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
     /**
      * Display all courses.
      */
-    public function index()
+    public function index(CourseService $courseService)
     {
-        $courses = Course::forIndex()->paginate(10);
+        $courses = $courseService->getPaginatedCourses();
 
         return Inertia::render('admin-dashboard/course/index', [
             'courses' => $courses,
@@ -33,9 +34,9 @@ class CourseController extends Controller
     /**
      * Save a new course.
      */
-    public function store(CourseRequest $request)
+    public function store(CourseRequest $request, CourseService $courseService)
     {
-        $course = Course::create($request->validated());
+        $course = $courseService->createCourse($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($course, 201);
@@ -66,35 +67,9 @@ class CourseController extends Controller
     /**
      * Update an existing course.
      */
-    public function update(Request $request, Course $course)
+    public function update(CourseRequest $request, Course $course)
     {
-        $required = $request->isMethod('patch') ? 'sometimes' : 'required';
-        $validated = $request->validate([
-            'course_code' => [
-                $required,
-                'string',
-                'max:255',
-                Rule::unique('courses', 'course_code')
-                    ->ignore($course->id),
-            ],
-            'course_name' => [
-                $required,
-                'string',
-                'max:255',
-            ],
-            'course_description' => [
-                $required,
-                'string',
-            ],
-            'units' => [
-                $required,
-                'integer',
-                'min:1',
-                'max:99',
-            ],
-        ]);
-
-        $course->update($validated);
+        $course->update($request->validated());
 
         if ($request->expectsJson()) {
             return response()->json($course->fresh());
@@ -108,9 +83,9 @@ class CourseController extends Controller
     /**
      * Delete a course.
      */
-    public function destroy(Request $request, Course $course)
+    public function destroy(Request $request, Course $course, CourseService $courseService)
     {
-        if ($course->enrollments()->exists()) {
+        if (! $courseService->deleteCourse($course->id)) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => 'Cannot delete a course that has enrollments.',
@@ -124,8 +99,6 @@ class CourseController extends Controller
                     'Cannot delete this course because students are enrolled in it.'
                 );
         }
-
-        $course->delete();
 
         if ($request->expectsJson()) {
             return response()->noContent();

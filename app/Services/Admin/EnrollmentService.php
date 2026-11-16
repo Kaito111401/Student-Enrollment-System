@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Admin;
 
 use App\Models\Enrollment;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
@@ -17,8 +18,15 @@ class EnrollmentService
         $data = $this->sanitizeTextFields($data);
 
         return DB::transaction(function () use ($data) {
-            return Enrollment::create($data);
+            return Enrollment::create($data)->load(['student', 'course']);
         });
+    }
+
+    public function paginateEnrollments(int $perPage = 10): LengthAwarePaginator
+    {
+        return Enrollment::with(['student', 'course'])
+            ->latest()
+            ->paginate($perPage);
     }
 
     public function getAllEnrollments(): Collection
@@ -51,13 +59,6 @@ class EnrollmentService
         $enrollment = Enrollment::find($id);
 
         return $enrollment ? $enrollment->delete() : false;
-    }
-
-    public function getEnrollmentsByStudentId(int $studentId): Collection
-    {
-        return Enrollment::with(['student', 'course'])
-            ->where('student_id', $studentId)
-            ->get();
     }
 
     public function getEnrollmentsByCourseId(int $courseId): Collection

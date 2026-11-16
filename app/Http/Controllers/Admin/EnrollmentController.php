@@ -1,17 +1,21 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\EnrollmentRequest;
 use App\Models\Enrollment;
+use App\Services\Admin\EnrollmentService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class EnrollmentController extends Controller
 {
+    public function __construct(private readonly EnrollmentService $enrollmentService) {}
+
     public function index()
     {
-        $enrollments = Enrollment::with(['student', 'course'])->latest()->paginate(10);
+        $enrollments = $this->enrollmentService->paginateEnrollments();
 
         return request()->expectsJson()
             ? response()->json($enrollments)
@@ -27,10 +31,10 @@ class EnrollmentController extends Controller
 
     public function store(EnrollmentRequest $request)
     {
-        $enrollment = Enrollment::create($request->validated());
+        $enrollment = $this->enrollmentService->createEnrollment($request->validated());
 
         if ($request->expectsJson()) {
-            return response()->json($enrollment->load(['student', 'course']), 201);
+            return response()->json($enrollment, 201);
         }
 
         return redirect()
@@ -40,9 +44,15 @@ class EnrollmentController extends Controller
 
     public function show(Request $request, Enrollment $enrollment)
     {
-        return $request->expectsJson()
-            ? response()->json($enrollment->load(['student', 'course']))
-            : redirect()->route('enrollments.index');
+        if (! $request->expectsJson()) {
+            return redirect()->route('enrollments.index');
+        }
+
+        $enrollment = $this->enrollmentService->getEnrollmentById((int) $enrollment->getKey());
+
+        abort_if($enrollment === null, 404);
+
+        return response()->json($enrollment);
     }
 
     public function edit(Enrollment $enrollment)
@@ -52,10 +62,15 @@ class EnrollmentController extends Controller
 
     public function update(EnrollmentRequest $request, Enrollment $enrollment)
     {
-        $enrollment->update($request->validated());
+        $enrollment = $this->enrollmentService->updateEnrollment(
+            (int) $enrollment->getKey(),
+            $request->validated(),
+        );
+
+        abort_if($enrollment === null, 404);
 
         if ($request->expectsJson()) {
-            return response()->json($enrollment->fresh(['student', 'course']));
+            return response()->json($enrollment);
         }
 
         return redirect()
@@ -65,7 +80,10 @@ class EnrollmentController extends Controller
 
     public function destroy(Request $request, Enrollment $enrollment)
     {
-        $enrollment->delete();
+        abort_unless(
+            $this->enrollmentService->deleteEnrollment((int) $enrollment->getKey()),
+            404,
+        );
 
         if ($request->expectsJson()) {
             return response()->noContent();

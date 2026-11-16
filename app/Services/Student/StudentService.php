@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services\Student;
+
+use App\Models\Student;
+use App\Models\User;
+use App\Models\Enrollment;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class StudentService
+{
+    private const SANITIZED_TEXT_FIELDS = [
+        'student_firstname',
+        'student_middlename',
+        'student_lastname',
+        'student_email',
+        'student_phone',
+        'student_address',
+        'student_gender',
+        'student_nationality',
+        'student_religion',
+        'student_guardian_name',
+        'student_guardian_phone',
+        'student_guardian_address',
+        'student_program',
+        'student_year',
+    ];
+
+    public function __construct(
+        private readonly CourseService $courseService,
+        private readonly EnrollmentService $enrollmentService,
+    ) {}
+
+    public function getStudentForUser(int $userId): ?Student
+    {
+        return Student::forUser($userId)->first();
+    }
+
+    public function getStudentProfileFormData(int $userId): array
+    {
+        return [
+            'student' => $this->getStudentForUser($userId),
+            'courses' => $this->courseService->getStudentFormCourses(),
+        ];
+    }
+
+    public function saveStudentProfile(int $userId, array $data): Student
+    {
+        $data = $this->sanitizeTextFields($data);
+        $this->validateStudentPhone($data['student_phone'] ?? null);
+        $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
+
+        return DB::transaction(fn () => Student::updateOrCreate(
+            ['user_id' => $userId],
+            $data,
+        ));
+    }
+
+    public function getStudentDashboardData(int $userId): array
+    {
+        $student = $this->getStudentForUser($userId);
+
+        return [
+            'studentName' => $student?->full_name ?? User::forPortalGreeting()->findOrFail($userId)->name,
+            'hasStudentProfile' => $student !== null,
+            ...$this->enrollmentService->getDashboardData($student),
+        ];
+    }
+
+    public function getStudentCoursePageData(int $userId): array
+    {
+        $student = $this->getStudentForUser($userId);
+
+        return [
+            'courses' => $this->courseService->paginateStudentPortalCourses(),
+            'activeEnrollments' => $this->enrollmentService->getActiveEnrollments($student),
+            'hasStudentProfile' => $student !== null,
+        ];
+    }
+
+    public function enrollStudentInCourse(int $userId, int $courseId): Enrollment|false|null
+    {
+        return $this->enrollmentService->enrollStudentInCourse($userId, $courseId);
+    }
+
+    public function getStudentEnrollments(int $userId): LengthAwarePaginator
+    {
+        return $this->enrollmentService->getStudentEnrollments($userId);
+    }
+
+    private function sanitizeTextFields(array $data): array
+    {
+        foreach (self::SANITIZED_TEXT_FIELDS as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = trim(strip_tags($data[$field]));
+            }
+        }
+
+        return $data;
+    }
+
+    private function validateStudentPhone(?string $phone): void
+    {
+        if ($phone === null || $phone === '') {
+            return;
+        }
+
+        if (! preg_match('/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/', $phone)) {
+            throw new \InvalidArgumentException('Phone numbers must start with +63 and contain 10 digits.');
+        }
+    }
+}

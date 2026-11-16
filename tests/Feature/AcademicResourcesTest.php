@@ -62,6 +62,28 @@ class AcademicResourcesTest extends TestCase
                 ->where('courses.data.0.units', $latestCourse->units));
     }
 
+    public function test_course_with_enrollments_cannot_be_deleted(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create();
+        $course = Course::factory()->create();
+
+        Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'enrollment_status' => 'Approved',
+        ]);
+
+        $this->deleteJson(route('courses.destroy', $course))
+            ->assertConflict()
+            ->assertJson([
+                'message' => 'Cannot delete a course that has enrollments.',
+            ]);
+
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
+    }
+
     public function test_student_index_lists_selected_fields_with_latest_student_first(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
@@ -351,6 +373,11 @@ class AcademicResourcesTest extends TestCase
         $response->assertCreated()->assertJsonPath('enrollment_status', 'Pending');
         $enrollmentId = $response->json('id');
 
+        $this->getJson(route('enrollments.show', $enrollmentId))
+            ->assertOk()
+            ->assertJsonPath('student.id', $student->id)
+            ->assertJsonPath('course.id', $course->id);
+
         $this->patchJson(route('enrollments.update', $enrollmentId), [
             'enrollment_status' => 'Approved',
         ])->assertOk()->assertJsonPath('enrollment_status', 'Approved');
@@ -359,6 +386,9 @@ class AcademicResourcesTest extends TestCase
             'id' => $enrollmentId,
             'enrollment_status' => 'Approved',
         ]);
+
+        $this->deleteJson(route('enrollments.destroy', $enrollmentId))->assertNoContent();
+        $this->assertDatabaseMissing('enrollments', ['id' => $enrollmentId]);
     }
 
     public function test_resource_endpoints_require_authentication(): void
