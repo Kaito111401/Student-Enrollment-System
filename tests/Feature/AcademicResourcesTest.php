@@ -15,7 +15,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_course_resource_supports_create_read_update_and_delete(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $response = $this->postJson(route('courses.store'), [
             'course_code' => 'BIO-101',
@@ -41,7 +41,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_course_index_lists_selected_fields_with_latest_course_first(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         Course::factory()->create([
             'course_code' => 'OLD-101',
             'created_at' => now()->subDay(),
@@ -64,7 +64,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_student_index_lists_selected_fields_with_latest_student_first(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         Student::factory()->create([
             'student_firstname' => 'Older',
             'created_at' => now()->subDay(),
@@ -88,7 +88,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_academic_index_pages_limit_results_to_ten_and_allow_next_page(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $courses = Course::factory()->count(11)->create();
         $students = Student::factory()->count(11)->create();
@@ -144,7 +144,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_course_units_must_be_between_one_and_two_digits(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $this->postJson(route('courses.store'), [
             'course_code' => 'BIO-101',
@@ -177,7 +177,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_student_resource_validates_and_persists_student_details(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create();
         $course = Course::factory()->create([
             'course_code' => 'CS-101',
@@ -244,7 +244,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_student_birthdate_cannot_be_in_the_future(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create();
         $payload = [
             'user_id' => $user->id,
@@ -275,7 +275,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create();
 
         $response = $this->postJson(route('students.store'), [
@@ -338,7 +338,7 @@ class AcademicResourcesTest extends TestCase
 
     public function test_enrollment_resource_validates_relations_and_supports_updates(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $student = Student::factory()->create();
         $course = Course::factory()->create();
 

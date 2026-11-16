@@ -65,7 +65,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             name="password"
                             autoComplete="new-password"
                             value={data.password}
-                            className="mt-1 block w-full"
+                            className="mt-1 block w-full" 
                             autoFocus
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Password"

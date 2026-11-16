@@ -15,6 +15,10 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
+        if (request()->user()->role !== 'admin') {
+            return Inertia::render('student-dashboard/dashboard');
+        }
+
         $now = now();
         $trendStart = $now->copy()->startOfMonth()->subMonths(5);
         $monthlyCounts = Enrollment::query()
@@ -50,7 +54,7 @@ Route::middleware(['auth'])->group(function () {
             ])
             ->values();
 
-        return Inertia::render('dashboard', [
+        return Inertia::render('admin-dashboard/dashboard', [
             'studentsCount' => Student::count(),
             'coursesCount' => Course::count(),
             'pendingCount' => Enrollment::where('enrollment_status', 'Pending')->count(),
@@ -60,17 +64,19 @@ Route::middleware(['auth'])->group(function () {
         ]);
     })->name('dashboard');
 
-    Route::resource('courses', CourseController::class);
-    Route::resource('enrollments', EnrollmentController::class);
-    Route::resource('student', StudentController::class)->names([
-        'index' => 'students.index',
-        'create' => 'students.create',
-        'store' => 'students.store',
-        'show' => 'students.show',
-        'edit' => 'students.edit',
-        'update' => 'students.update',
-        'destroy' => 'students.destroy',
-    ]);
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('courses', CourseController::class);
+        Route::resource('enrollments', EnrollmentController::class);
+        Route::resource('student', StudentController::class)->names([
+            'index' => 'students.index',
+            'create' => 'students.create',
+            'store' => 'students.store',
+            'show' => 'students.show',
+            'edit' => 'students.edit',
+            'update' => 'students.update',
+            'destroy' => 'students.destroy',
+        ]);
+    });
 });
 
 require __DIR__.'/settings.php';

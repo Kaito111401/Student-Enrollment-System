@@ -17,8 +17,26 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard()
     {
-        $this->actingAs($user = User::factory()->create());
+        $this->actingAs(User::factory()->create());
 
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('student-dashboard/dashboard'));
+    }
+
+    public function test_admin_users_see_the_admin_dashboard()
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('admin-dashboard/dashboard'));
+    }
+
+    public function test_students_cannot_access_admin_resources()
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('courses.index'))->assertForbidden();
     }
 }
