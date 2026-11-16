@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('students', function (Blueprint $table) {
             $table->id();
-            $table->foreignIdFor(User::class, 'user_id')->constrained(table: 'users', column: 'id')->onDelete('cascade');
+            $table->foreignIdFor(User::class, 'user_id')->constrained('users')->onDelete('cascade');
             $table->string('student_firstname');
             $table->string('student_lastname');
             $table->string('student_middlename')->nullable();
