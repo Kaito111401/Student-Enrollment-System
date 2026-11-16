@@ -8,7 +8,7 @@ import { ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Plus, Users
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Dashboard',
-        href: '/dashboard',
+        href: '/admin/dashboard',
     },
 ];
 

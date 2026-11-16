@@ -4,6 +4,11 @@ export interface Auth {
     user: User;
 }
 
+export interface FlashMessages {
+    success?: string | null;
+    error?: string | null;
+}
+
 export interface BreadcrumbItem {
     title: string;
     href: string;
@@ -25,6 +30,7 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash: FlashMessages;
     [key: string]: unknown;
 }
 
@@ -32,6 +38,7 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    role: 'student' | 'admin';
     avatar?: string;
     email_verified_at: string | null;
     created_at: string;

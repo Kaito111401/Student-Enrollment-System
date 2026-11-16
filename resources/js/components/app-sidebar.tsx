@@ -2,12 +2,12 @@ import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, BookOpenText, Folder, LayoutGrid, UserPen } from 'lucide-react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { BookOpenText, LayoutGrid, ListChecks, UserPen } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
+const adminNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         url: '/dashboard',
@@ -25,11 +25,30 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
-
+const studentNavItems: NavItem[] = [
+    {
+        title: 'Dashboard',
+        url: '/student/dashboard',
+        icon: LayoutGrid,
+    },
+    {
+        title: 'Available Courses',
+        url: '/student/courses',
+        icon: BookOpenText,
+    },
+    {
+        title: 'My Enrollments',
+        url: '/student/enrollments',
+        icon: ListChecks,
+    },
 ];
 
+const footerNavItems: NavItem[] = [];
+
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+    const mainNavItems: NavItem[] = auth.user.role === 'admin' ? adminNavItems : studentNavItems;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>

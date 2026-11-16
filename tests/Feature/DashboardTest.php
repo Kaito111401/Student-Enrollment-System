@@ -19,7 +19,9 @@ class DashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/dashboard')
+        $this->get(route('dashboard'))->assertRedirect(route('student.dashboard', absolute: false));
+
+        $this->get(route('student.dashboard'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('student-dashboard/dashboard'));
     }
@@ -28,7 +30,9 @@ class DashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
 
-        $this->get('/dashboard')
+        $this->get(route('dashboard'))->assertRedirect(route('admin.dashboard', absolute: false));
+
+        $this->get(route('admin.dashboard'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('admin-dashboard/dashboard'));
     }

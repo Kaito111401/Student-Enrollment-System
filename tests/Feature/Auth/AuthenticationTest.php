@@ -40,7 +40,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertRedirect(route('dashboard', absolute: false));
-        $this->get(route('dashboard'))
+        $this->get(route('admin.dashboard'))
             ->assertInertia(fn ($page) => $page->component('admin-dashboard/dashboard'));
     }
 
