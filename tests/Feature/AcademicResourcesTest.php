@@ -264,7 +264,7 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors('student_gender');
     }
 
-    public function test_student_birthdate_cannot_be_in_the_future(): void
+    public function test_students_must_be_at_least_18_years_old(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create();
@@ -285,12 +285,17 @@ class AcademicResourcesTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('student_birthdate');
 
-        $payload['student_birthdate'] = now()->toDateString();
+        $payload['student_birthdate'] = today()->subYears(18)->addDay()->toDateString();
+        $this->postJson(route('students.store'), $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('student_birthdate');
+
+        $payload['student_birthdate'] = today()->subYears(18)->toDateString();
         $response = $this->postJson(route('students.store'), $payload)->assertCreated();
         $studentId = $response->json('id');
 
         $this->patchJson(route('students.update', $studentId), [
-            'student_birthdate' => now()->addDay()->toDateString(),
+            'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('student_birthdate');
     }

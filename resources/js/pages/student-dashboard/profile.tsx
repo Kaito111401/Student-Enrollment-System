@@ -1,10 +1,11 @@
+import HeadingSmall from '@/components/heading-small';
+import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
 import {
     formatStudentPhoneFields,
     StudentDetailsFields,
     type StudentCourseOption,
     type StudentDetailsData,
 } from '@/components/student-details-fields';
-import HeadingSmall from '@/components/heading-small';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -12,12 +13,21 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import type { Student } from '@/types/models';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { type FormEventHandler } from 'react';
-import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/student/dashboard' },
     { title: 'Student Details', href: '/settings/student-profile' },
 ];
+
+function getNameParts(fullName: string) {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+
+    return {
+        firstName: parts[0] ?? '',
+        middleName: parts.length > 2 ? parts.slice(1, -1).join(' ') : '',
+        lastName: parts.length > 1 ? parts[parts.length - 1] : '',
+    };
+}
 
 type Props = {
     student: Student | null;
@@ -25,12 +35,13 @@ type Props = {
 };
 
 export default function StudentProfile({ student, courses }: Props) {
-    const { flash } = usePage<SharedData>().props;
+    const { auth, flash } = usePage<SharedData>().props;
+    const registeredName = getNameParts(auth.user.name);
     const { data, setData, transform, patch, errors, processing } = useForm<StudentDetailsData>({
-        student_firstname: student?.student_firstname ?? '',
-        student_middlename: student?.student_middlename ?? '',
-        student_lastname: student?.student_lastname ?? '',
-        student_email: student?.student_email ?? '',
+        student_firstname: student?.student_firstname ?? registeredName.firstName,
+        student_middlename: student?.student_middlename ?? registeredName.middleName,
+        student_lastname: student?.student_lastname ?? registeredName.lastName,
+        student_email: student?.student_email ?? auth.user.email,
         student_phone: getPhilippinePhoneDigits(student?.student_phone),
         student_address: student?.student_address ?? '',
         student_gender: student?.student_gender ?? '',
@@ -56,21 +67,13 @@ export default function StudentProfile({ student, courses }: Props) {
 
             <SettingsLayout>
                 <div className="space-y-6">
-                    <HeadingSmall
-                        title="Student details"
-                        description="Complete or update the information associated with your student record."
-                    />
+                    <HeadingSmall title="Student details" description="Complete or update the information associated with your student record." />
 
                     {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
-                    {flash.error && <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{flash.error}</p>}
+                    {flash.error && <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{flash.error}</p>}
 
                     <form onSubmit={submit} className="space-y-5">
-                        <StudentDetailsFields
-                            data={data}
-                            setData={(field, value) => setData(field, value)}
-                            errors={errors}
-                            courses={courses}
-                        />
+                        <StudentDetailsFields data={data} setData={(field, value) => setData(field, value)} errors={errors} courses={courses} />
 
                         <Button disabled={processing}>{student ? 'Save changes' : 'Create student profile'}</Button>
                     </form>

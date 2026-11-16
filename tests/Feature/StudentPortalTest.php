@@ -88,25 +88,30 @@ class StudentPortalTest extends TestCase
 
     public function test_students_can_create_and_update_only_their_own_student_profile(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'name' => 'Alex Taylor Rivera',
+            'email' => 'alex.rivera@example.com',
+        ]);
         $otherUser = User::factory()->create();
         $this->actingAs($user);
 
         $this->get(route('student.profile.edit'))
             ->assertInertia(fn ($page) => $page
                 ->component('student-dashboard/profile')
-                ->where('student', null));
+                ->where('student', null)
+                ->where('auth.user.name', 'Alex Taylor Rivera')
+                ->where('auth.user.email', 'alex.rivera@example.com'));
 
         $payload = [
             'user_id' => $otherUser->id,
             'student_firstname' => 'Alex',
             'student_middlename' => 'Taylor',
             'student_lastname' => 'Rivera',
-            'student_email' => 'alex.rivera@example.com',
+            'student_email' => $user->email,
             'student_phone' => '+639897898987',
             'student_address' => '10 Main Street',
             'student_gender' => 'Female',
-            'student_birthdate' => '2005-03-15',
+            'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
             'student_nationality' => 'Filipino',
             'student_religion' => 'Christian',
             'student_guardian_name' => 'Jordan Rivera',
@@ -115,6 +120,11 @@ class StudentPortalTest extends TestCase
             'student_program' => null,
             'student_year' => '2nd Year',
         ];
+
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertSessionHasErrors('student_birthdate');
+
+        $payload['student_birthdate'] = '2005-03-15';
 
         $this->patch(route('student.profile.update'), $payload)
             ->assertRedirect(route('student.profile.edit'));

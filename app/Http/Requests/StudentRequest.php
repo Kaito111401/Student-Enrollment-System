@@ -47,6 +47,7 @@ class StudentRequest extends FormRequest
     public function rules(): array
     {
         $required = $this->isMethod('patch') ? 'sometimes' : 'required';
+        $latestBirthdate = today()->subYears(18)->toDateString();
 
         return [
             'user_id' => [
@@ -67,7 +68,7 @@ class StudentRequest extends FormRequest
             'student_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
             'student_address' => [$required, 'string', 'max:255'],
             'student_gender' => [$required, 'string', Rule::in(['Male', 'Female'])],
-            'student_birthdate' => [$required, 'date', 'before_or_equal:today'],
+            'student_birthdate' => [$required, 'date', 'before_or_equal:'.$latestBirthdate],
             'student_nationality' => [$required, 'string', 'max:16'],
             'student_religion' => ['nullable', 'string', 'max:16'],
             'student_guardian_name' => [$required, 'string', 'max:32'],
@@ -75,6 +76,13 @@ class StudentRequest extends FormRequest
             'student_guardian_address' => [$required, 'string', 'max:255'],
             'student_program' => ['nullable', 'string', 'max:255', 'exists:courses,course_code'],
             'student_year' => ['nullable', 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'student_birthdate.before_or_equal' => 'Students must be at least 18 years old.',
         ];
     }
 }

@@ -59,12 +59,13 @@ const fields: Array<{
 const studentYearOptions = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 const studentGenderOptions = ['Male', 'Female'];
 
-function getTodayDate() {
+function getLatestBirthdate() {
     const today = new Date();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
+    const year = today.getFullYear() - 18;
+    const month = today.getMonth();
+    const day = Math.min(today.getDate(), new Date(year, month + 1, 0).getDate());
 
-    return `${today.getFullYear()}-${month}-${day}`;
+    return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 export function StudentDetailsFields({ data, setData, errors, courses }: Props) {
@@ -131,7 +132,7 @@ export function StudentDetailsFields({ data, setData, errors, courses }: Props) 
                             value={data[field.name]}
                             onChange={(event) => setData(field.name, event.target.value)}
                             required={field.required}
-                            max={field.name === 'student_birthdate' ? getTodayDate() : undefined}
+                            max={field.name === 'student_birthdate' ? getLatestBirthdate() : undefined}
                         />
                     )}
                     {field.name !== 'student_phone' && field.name !== 'student_guardian_phone' && errors[field.name] && (
