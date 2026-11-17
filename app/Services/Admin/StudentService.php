@@ -25,10 +25,9 @@ class StudentService
         'student_guardian_address',
     ];
 
-    public function paginateStudentUsers(): LengthAwarePaginator
+    public function paginateUsers(): LengthAwarePaginator
     {
         return User::query()
-            ->where('role', 'student')
             ->with('student')
             ->latest()
             ->paginate(10);
@@ -68,10 +67,23 @@ class StudentService
         $this->validateStudentPhone($data['student_phone'] ?? null);
         $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
 
-        return DB::transaction(fn () => Student::updateOrCreate(
-            ['user_id' => $userId],
-            $data,
-        )->load('user'));
+        return DB::transaction(function () use ($userId, $data): Student {
+            return Student::updateOrCreate(
+                ['user_id' => $userId],
+                $data,
+            )->load('user');
+        });
+    }
+
+    public function updateUserRole(int $userId, string $role): User
+    {
+        return DB::transaction(function () use ($userId, $role): User {
+            $user = User::query()->lockForUpdate()->findOrFail($userId);
+            $user->role = $role;
+            $user->save();
+
+            return $user;
+        });
     }
 
     private function sanitizeTextFields(array $data): array

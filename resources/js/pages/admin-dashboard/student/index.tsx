@@ -28,6 +28,7 @@ export default function StudentIndex({ users }: Props) {
     const columns: LegacyColumnDef<StudentUser, unknown>[] = [
         { accessorKey: 'name', header: 'Name' },
         { accessorKey: 'email', header: 'Email' },
+        { accessorKey: 'role', header: 'Role' },
         {
             id: 'profileStatus',
             header: 'Profile',
@@ -45,9 +46,13 @@ export default function StudentIndex({ users }: Props) {
                         <Button variant="outline" size="sm" asChild>
                             <Link href={route('students.edit', user.id)}>Edit profile</Link>
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={() => deleteUser(user)}>
-                            Delete account
-                        </Button>
+                        {user.role === 'student' ? (
+                            <Button variant="destructive" size="sm" onClick={() => deleteUser(user)}>
+                                Delete account
+                            </Button>
+                        ) : (
+                            <span className="text-muted-foreground px-2 text-sm">Admin account</span>
+                        )}
                     </div>
                 );
             },
@@ -56,13 +61,13 @@ export default function StudentIndex({ users }: Props) {
 
     return (
         <AppLayout>
-            <Head title="Student Management" />
+            <Head title="User Management" />
 
             <div className="w-full space-y-6 p-6">
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-                        <p className="text-muted-foreground text-sm">View registered student accounts and their profile completion status.</p>
+                        <p className="text-muted-foreground text-sm">View registered accounts, roles, and student profile completion status.</p>
                     </div>
                 </div>
 

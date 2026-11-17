@@ -86,7 +86,8 @@ class AcademicResourcesTest extends TestCase
 
     public function test_user_index_includes_accounts_without_profiles(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
         $profiledStudent = Student::factory()->create([
             'student_firstname' => 'Latest',
         ]);
@@ -98,12 +99,14 @@ class AcademicResourcesTest extends TestCase
         $this->get(route('students.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/student/index')
-                ->has('users.data', 3)
-                ->where('users.data', function ($users) use ($profiledStudent, $otherProfiledStudent, $profilelessUser) {
+                ->has('users.data', 4)
+                ->where('users.data', function ($users) use ($admin, $profiledStudent, $otherProfiledStudent, $profilelessUser) {
                     $usersById = collect($users)->keyBy('id');
 
-                    return $usersById->has($profilelessUser->id)
+                    return $usersById->get($admin->id)['role'] === 'admin'
+                        && $usersById->has($profilelessUser->id)
                         && $usersById->get($profilelessUser->id)['student'] === null
+                        && $usersById->get($profilelessUser->id)['role'] === 'student'
                         && $usersById->get($profiledStudent->user_id)['student']['id'] === $profiledStudent->id
                         && $usersById->get($profiledStudent->user_id)['student']['student_firstname'] === 'Latest'
                         && $usersById->has($otherProfiledStudent->user_id);
@@ -137,7 +140,7 @@ class AcademicResourcesTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->has('users.data', 10)
                 ->where('users.per_page', 10)
-                ->where('users.total', 11));
+                ->where('users.total', 12));
 
         $this->get(route('enrollments.index'))
             ->assertInertia(fn ($page) => $page
@@ -152,7 +155,7 @@ class AcademicResourcesTest extends TestCase
 
         $this->get(route('students.index', ['page' => 2]))
             ->assertInertia(fn ($page) => $page
-                ->has('users.data', 1)
+                ->has('users.data', 2)
                 ->where('users.current_page', 2));
 
         $this->get(route('enrollments.index', ['page' => 2]))
@@ -271,6 +274,101 @@ class AcademicResourcesTest extends TestCase
             'user_id' => $user->id,
             'student_firstname' => 'Alex',
             'student_email' => $user->email,
+        ]);
+    }
+
+    public function test_admin_can_change_a_student_role_and_the_user_is_routed_to_admin_dashboard(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create([
+            'student_firstname' => 'Alex',
+            'student_lastname' => 'Rivera',
+            'student_email' => 'alex.rivera@example.com',
+            'student_gender' => 'Female',
+            'student_nationality' => 'Filipino',
+            'student_guardian_name' => 'Jordan Rivera',
+            'student_phone' => null,
+            'student_guardian_phone' => null,
+        ]);
+        $user = $student->user;
+
+        $this->patch(route('students.role.update', $user), [
+            'role' => 'admin',
+        ])->assertRedirect(route('students.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'role' => 'admin',
+        ]);
+
+        $this->post(route('logout'))->assertRedirect('/');
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('admin.dashboard', absolute: false));
+    }
+
+    public function test_admin_profile_update_rejects_unknown_roles(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create();
+        $user = $student->user;
+
+        $this->patchJson(route('students.role.update', $user), [
+            'role' => 'superadmin',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('role');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'role' => 'student',
+        ]);
+    }
+
+    public function test_admin_can_change_an_admin_without_a_profile_to_student_without_filling_profile_fields(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $user = User::factory()->create(['role' => 'admin']);
+
+        $this->get(route('students.edit', $user))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/edit')
+                ->where('user.id', $user->id)
+                ->where('user.role', 'admin')
+                ->where('student', null)
+                ->where('canChangeRole', true));
+
+        $this->patch(route('students.role.update', $user), [
+            'role' => 'student',
+        ])->assertRedirect(route('students.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'role' => 'student',
+        ]);
+        $this->assertDatabaseMissing('students', ['user_id' => $user->id]);
+
+        $this->get(route('students.edit', $user))
+            ->assertInertia(fn ($page) => $page
+                ->where('user.role', 'student')
+                ->where('student', null));
+    }
+
+    public function test_admin_cannot_change_their_own_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $this->patchJson(route('students.role.update', $admin), [
+            'role' => 'student',
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'role' => 'admin',
         ]);
     }
 
