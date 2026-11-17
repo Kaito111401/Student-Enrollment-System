@@ -6,7 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 
-class DashboardService
+class AdminService
 {
     public function getDashboardData(): array
     {

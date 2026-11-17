@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\CourseController;
-use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EnrollmentController;
 use App\Http\Controllers\Admin\StudentController as AdminStudentController;
+use App\Http\Controllers\Student\CourseController as StudentCourseController;
+use App\Http\Controllers\Student\EnrollmentController as StudentEnrollmentController;
 use App\Http\Controllers\Student\StudentController as StudentPortalController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,14 +25,14 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
         Route::get('dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
-        Route::get('courses', [StudentPortalController::class, 'courses'])->name('courses.index');
-        Route::post('courses/{course}/enroll', [StudentPortalController::class, 'enroll'])->name('courses.enroll');
-        Route::get('enrollments', [StudentPortalController::class, 'enrollments'])->name('enrollments.index');
+        Route::get('courses', [StudentCourseController::class, 'index'])->name('courses.index');
+        Route::post('courses/{course}/enroll', [StudentEnrollmentController::class, 'store'])->name('courses.enroll');
+        Route::get('enrollments', [StudentEnrollmentController::class, 'index'])->name('enrollments.index');
         Route::get('profile', fn () => redirect()->route('student.profile.edit'))->name('profile.legacy');
     });
 
     Route::middleware('role:admin')->group(function () {
-        Route::get('admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
+        Route::get('admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
 
         Route::resource('courses', CourseController::class);
         Route::resource('enrollments', EnrollmentController::class);
