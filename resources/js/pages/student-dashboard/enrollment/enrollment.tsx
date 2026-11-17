@@ -28,7 +28,7 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                 {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
 
                 {enrollments.data.length ? (
-                    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                    <section className="bg-card overflow-hidden rounded-2xl border shadow-sm">
                         <div className="divide-y">
                             {enrollments.data.map((enrollment) => (
                                 <article key={enrollment.id} className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
@@ -38,6 +38,11 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                                             {enrollment.course?.course_code ?? '-'} · Requested{' '}
                                             {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(enrollment.enrollment_date))}
                                         </p>
+                                        {enrollment.review_note && (
+                                            <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                                                <span className="font-medium">Modification requested:</span> {enrollment.review_note}
+                                            </p>
+                                        )}
                                     </div>
                                     <span
                                         className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
@@ -48,7 +53,7 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                                                   : 'bg-muted text-muted-foreground'
                                         }`}
                                     >
-                                        {enrollment.enrollment_status}
+                                        {enrollment.enrollment_status === 'Cancelled' ? 'Declined' : enrollment.enrollment_status}
                                     </span>
                                 </article>
                             ))}
@@ -57,7 +62,7 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                 ) : (
                     <div className="rounded-2xl border border-dashed p-8 text-center">
                         <p className="font-medium">You haven’t submitted any enrollment requests.</p>
-                        <Link href="/student/courses" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">
+                        <Link href="/student/courses" className="text-primary mt-3 inline-flex text-sm font-medium hover:underline">
                             Browse available courses
                         </Link>
                     </div>
@@ -68,7 +73,7 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                         {enrollments.current_page > 1 ? (
                             <Link
                                 href={route('student.enrollments.index', { page: enrollments.current_page - 1 })}
-                                className="text-sm font-medium text-primary hover:underline"
+                                className="text-primary text-sm font-medium hover:underline"
                             >
                                 Previous
                             </Link>
@@ -81,7 +86,7 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                         {enrollments.current_page < enrollments.last_page ? (
                             <Link
                                 href={route('student.enrollments.index', { page: enrollments.current_page + 1 })}
-                                className="text-sm font-medium text-primary hover:underline"
+                                className="text-primary text-sm font-medium hover:underline"
                             >
                                 Next
                             </Link>

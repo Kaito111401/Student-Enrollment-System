@@ -28,36 +28,11 @@ class Student extends Model
         'student_guardian_name',
         'student_guardian_phone',
         'student_guardian_address',
-        'student_program',
-        'student_year',
     ];
 
     public function scopeForUser(Builder $query, int $userId): Builder
     {
         return $query->where('user_id', $userId);
-    }
-
-    public function scopeForIndex(Builder $query): Builder
-    {
-        return $query->select([
-            'id',
-            'user_id',
-            'student_firstname',
-            'student_lastname',
-            'student_middlename',
-            'student_email',
-            'student_phone',
-            'student_address',
-            'student_gender',
-            'student_birthdate',
-            'student_nationality',
-            'student_religion',
-            'student_guardian_name',
-            'student_guardian_phone',
-            'student_guardian_address',
-            'student_program',
-            'student_year',
-        ])->latest();
     }
 
     public function user(): BelongsTo

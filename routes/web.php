@@ -34,10 +34,9 @@ Route::middleware(['auth'])->group(function () {
 
         Route::resource('courses', CourseController::class);
         Route::resource('enrollments', EnrollmentController::class);
-        Route::resource('student', AdminStudentController::class)->names([
+        Route::post('enrollments/{enrollment}/review', [EnrollmentController::class, 'review'])->name('enrollments.review');
+        Route::resource('users', AdminStudentController::class)->except(['create', 'store'])->names([
             'index' => 'students.index',
-            'create' => 'students.create',
-            'store' => 'students.store',
             'show' => 'students.show',
             'edit' => 'students.edit',
             'update' => 'students.update',

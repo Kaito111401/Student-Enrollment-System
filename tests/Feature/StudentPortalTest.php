@@ -117,8 +117,6 @@ class StudentPortalTest extends TestCase
             'student_guardian_name' => 'Jordan Rivera',
             'student_guardian_phone' => '+639123456789',
             'student_guardian_address' => '10 Main Street',
-            'student_program' => null,
-            'student_year' => '2nd Year',
         ];
 
         $this->patch(route('student.profile.update'), $payload)

@@ -1,9 +1,10 @@
+import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy';
-import { ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -107,6 +108,20 @@ export default function Dashboard({ studentsCount, coursesCount, pendingCount, a
                 </span>
             ),
         },
+        {
+            id: 'actions',
+            header: 'Action',
+            cell: ({ row }) => (
+                <Button asChild size="sm" variant="outline">
+                    <Link
+                        href={route('enrollments.index', { status: 'All', enrollment_id: row.original.id })}
+                        aria-label={`Check enrollment status for ${row.original.studentName}`}
+                    >
+                        Check status
+                    </Link>
+                </Button>
+            ),
+        },
     ];
 
     function formatDate(date: string | null) {
@@ -145,13 +160,6 @@ export default function Dashboard({ studentsCount, coursesCount, pendingCount, a
                             <h2 className="mt-2 text-2xl font-semibold tracking-tight">Keep enrollment moving.</h2>
                             <p className="mt-1 text-sm text-white/75">Review incoming applications and keep student records up to date.</p>
                         </div>
-                        <Link
-                            href="/student/create"
-                            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-white px-5 py-2 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:self-auto"
-                        >
-                            <Plus className="size-4" aria-hidden="true" />
-                            Add student
-                        </Link>
                     </div>
                 </section>
 

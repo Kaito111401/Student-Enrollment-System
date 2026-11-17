@@ -84,28 +84,30 @@ class AcademicResourcesTest extends TestCase
         $this->assertDatabaseHas('courses', ['id' => $course->id]);
     }
 
-    public function test_student_index_lists_selected_fields_with_latest_student_first(): void
+    public function test_user_index_includes_accounts_without_profiles(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        Student::factory()->create([
-            'student_firstname' => 'Older',
-            'created_at' => now()->subDay(),
-        ]);
-        $latestStudent = Student::factory()->create([
+        $profiledStudent = Student::factory()->create([
             'student_firstname' => 'Latest',
-            'created_at' => now(),
+        ]);
+        $otherProfiledStudent = Student::factory()->create();
+        $profilelessUser = User::factory()->create([
+            'name' => 'New student account',
         ]);
 
         $this->get(route('students.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/student/index')
-                ->has('students.data', 2)
-                ->where('students.data.0.id', $latestStudent->id)
-                ->where('students.data.0.user_id', $latestStudent->user_id)
-                ->where('students.data.0.student_firstname', 'Latest')
-                ->where('students.data.0.student_lastname', $latestStudent->student_lastname)
-                ->where('students.data.0.student_email', $latestStudent->student_email)
-                ->where('students.data.0.student_year', $latestStudent->student_year));
+                ->has('users.data', 3)
+                ->where('users.data', function ($users) use ($profiledStudent, $otherProfiledStudent, $profilelessUser) {
+                    $usersById = collect($users)->keyBy('id');
+
+                    return $usersById->has($profilelessUser->id)
+                        && $usersById->get($profilelessUser->id)['student'] === null
+                        && $usersById->get($profiledStudent->user_id)['student']['id'] === $profiledStudent->id
+                        && $usersById->get($profiledStudent->user_id)['student']['student_firstname'] === 'Latest'
+                        && $usersById->has($otherProfiledStudent->user_id);
+                }));
     }
 
     public function test_academic_index_pages_limit_results_to_ten_and_allow_next_page(): void
@@ -133,9 +135,9 @@ class AcademicResourcesTest extends TestCase
 
         $this->get(route('students.index'))
             ->assertInertia(fn ($page) => $page
-                ->has('students.data', 10)
-                ->where('students.per_page', 10)
-                ->where('students.total', 11));
+                ->has('users.data', 10)
+                ->where('users.per_page', 10)
+                ->where('users.total', 11));
 
         $this->get(route('enrollments.index'))
             ->assertInertia(fn ($page) => $page
@@ -150,8 +152,8 @@ class AcademicResourcesTest extends TestCase
 
         $this->get(route('students.index', ['page' => 2]))
             ->assertInertia(fn ($page) => $page
-                ->has('students.data', 1)
-                ->where('students.current_page', 2));
+                ->has('users.data', 1)
+                ->where('users.current_page', 2));
 
         $this->get(route('enrollments.index', ['page' => 2]))
             ->assertInertia(fn ($page) => $page
@@ -197,104 +199,104 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonPath('units', 99);
     }
 
-    public function test_student_resource_validates_and_persists_student_details(): void
+    public function test_admin_cannot_create_students(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $user = User::factory()->create();
-        $course = Course::factory()->create([
-            'course_code' => 'CS-101',
-            'course_name' => 'Computer Science',
-        ]);
+        $this->get('/student/create')->assertNotFound();
+        $this->postJson('/student', [])->assertMethodNotAllowed();
+    }
 
-        $this->postJson(route('students.store'), [
-            'user_id' => $user->id,
-            'student_firstname' => 'Alex',
-            'student_lastname' => 'Rivera',
-            'student_email' => 'alex@example.com',
-            'student_address' => '10 Main Street',
-            'student_gender' => 'Male',
-            'student_birthdate' => '2005-03-15',
-            'student_nationality' => 'Filipino',
-            'student_guardian_name' => 'Jordan Rivera',
-            'student_guardian_address' => '10 Main Street',
-            'student_year' => '2nd Year',
-            'student_program' => $course->course_code,
-        ])->assertCreated()
-            ->assertJsonPath('student_email', 'alex@example.com')
-            ->assertJsonPath('student_year', '2nd Year')
-            ->assertJsonPath('student_program', 'CS-101');
+    public function test_admin_can_view_and_update_student_details(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create();
+        $user = $student->user;
 
-        $this->assertDatabaseHas('students', [
-            'user_id' => $user->id,
-            'student_email' => 'alex@example.com',
-            'student_year' => '2nd Year',
-            'student_program' => 'CS-101',
-        ]);
-
-        $student = Student::where('student_email', 'alex@example.com')->firstOrFail();
-
-        $this->get(route('students.create'))
-            ->assertInertia(fn ($page) => $page
-                ->component('admin-dashboard/student/create')
-                ->where('courses.0.course_code', 'CS-101'));
-
-        $this->get(route('students.edit', $student))
+        $this->get(route('students.edit', $user))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/student/edit')
-                ->where('courses.0.course_code', 'CS-101'));
+                ->where('user.id', $user->id)
+                ->where('student.student_firstname', $student->student_firstname)
+                ->where('student.student_middlename', $student->student_middlename)
+                ->where('student.student_lastname', $student->student_lastname)
+                ->where('student.student_email', $student->student_email)
+                ->where('student.student_phone', $student->student_phone)
+                ->where('student.student_address', $student->student_address)
+                ->where('student.student_gender', $student->student_gender)
+                ->where('student.student_birthdate', $student->student_birthdate)
+                ->where('student.student_nationality', $student->student_nationality)
+                ->where('student.student_religion', $student->student_religion)
+                ->where('student.student_guardian_name', $student->student_guardian_name)
+                ->where('student.student_guardian_phone', $student->student_guardian_phone)
+                ->where('student.student_guardian_address', $student->student_guardian_address)
+                ->where('student.id', $student->id));
 
-        $this->patchJson(route('students.update', $student), [
-            'student_program' => 'NOT-A-COURSE',
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors('student_program');
-
-        $this->patchJson(route('students.update', $student), [
-            'student_year' => '5th Year',
-        ])->assertUnprocessable()
-            ->assertJsonValidationErrors('student_year');
-
-        $this->patchJson(route('students.update', $student), [
-            'student_year' => '4th Year',
-        ])->assertOk()
-            ->assertJsonPath('student_year', '4th Year');
-
-        $this->patchJson(route('students.update', $student), [
+        $this->patchJson(route('students.update', $user), [
             'student_gender' => 'Other',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('student_gender');
     }
 
-    public function test_students_must_be_at_least_18_years_old(): void
+    public function test_admin_can_create_a_student_profile_for_an_incomplete_user(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $user = User::factory()->create([
+            'name' => 'Alex Rivera',
+            'email' => 'alex.rivera@example.com',
+        ]);
+
+        $this->get(route('students.edit', $user))
+            ->assertInertia(fn ($page) => $page
+                ->component('admin-dashboard/student/edit')
+                ->where('user.id', $user->id)
+                ->where('student', null));
+
+        $this->put(route('students.update', $user), [
+            'student_firstname' => 'Alex',
+            'student_middlename' => null,
+            'student_lastname' => 'Rivera',
+            'student_email' => $user->email,
+            'student_phone' => null,
+            'student_address' => '10 Main Street',
+            'student_gender' => 'Female',
+            'student_birthdate' => '2005-03-15',
+            'student_nationality' => 'Filipino',
+            'student_religion' => null,
+            'student_guardian_name' => 'Jordan Rivera',
+            'student_guardian_phone' => null,
+            'student_guardian_address' => '10 Main Street',
+        ])->assertRedirect(route('students.index'));
+
+        $this->assertDatabaseHas('students', [
+            'user_id' => $user->id,
+            'student_firstname' => 'Alex',
+            'student_email' => $user->email,
+        ]);
+    }
+
+    public function test_admin_can_delete_an_incomplete_student_account(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create();
-        $payload = [
-            'user_id' => $user->id,
-            'student_firstname' => 'Alex',
-            'student_lastname' => 'Rivera',
-            'student_email' => 'alex.birthdate@example.com',
-            'student_address' => '10 Main Street',
-            'student_gender' => 'Male',
+
+        $this->delete(route('students.destroy', $user))
+            ->assertRedirect(route('students.index'));
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
+    public function test_students_must_be_at_least_18_years_old(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create();
+        $user = $student->user;
+
+        $this->patchJson(route('students.update', $user), [
             'student_birthdate' => now()->addDay()->toDateString(),
-            'student_nationality' => 'Filipino',
-            'student_guardian_name' => 'Jordan Rivera',
-            'student_guardian_address' => '10 Main Street',
-        ];
-
-        $this->postJson(route('students.store'), $payload)
-            ->assertUnprocessable()
+        ])->assertUnprocessable()
             ->assertJsonValidationErrors('student_birthdate');
 
-        $payload['student_birthdate'] = today()->subYears(18)->addDay()->toDateString();
-        $this->postJson(route('students.store'), $payload)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('student_birthdate');
-
-        $payload['student_birthdate'] = today()->subYears(18)->toDateString();
-        $response = $this->postJson(route('students.store'), $payload)->assertCreated();
-        $studentId = $response->json('id');
-
-        $this->patchJson(route('students.update', $studentId), [
+        $this->patchJson(route('students.update', $user), [
             'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('student_birthdate');
@@ -303,59 +305,35 @@ class AcademicResourcesTest extends TestCase
     public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
-        $user = User::factory()->create();
+        $student = Student::factory()->create();
+        $user = $student->user;
 
-        $response = $this->postJson(route('students.store'), [
-            'user_id' => $user->id,
-            'student_firstname' => 'Alex',
-            'student_lastname' => 'Rivera',
-            'student_email' => 'alex.phone@example.com',
-            'student_phone' => '+639897898987',
-            'student_address' => '10 Main Street',
-            'student_gender' => 'Female',
-            'student_birthdate' => '2005-03-15',
-            'student_nationality' => 'Filipino',
-            'student_guardian_name' => 'Jordan Rivera',
-            'student_guardian_phone' => '+639897898987',
-            'student_guardian_address' => '10 Main Street',
-        ]);
-
-        $response->assertCreated()
-            ->assertJsonPath('student_phone', '+639897898987')
-            ->assertJsonPath('student_guardian_phone', '+639897898987');
-
-        $this->assertDatabaseHas('students', [
-            'id' => $response->json('id'),
-            'student_phone' => '+639897898987',
-            'student_guardian_phone' => '+639897898987',
-        ]);
-
-        $this->patchJson(route('students.update', $response->json('id')), [
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+639123456789',
             'student_guardian_phone' => '+639123456789',
         ])->assertOk()
             ->assertJsonPath('student_phone', '+639123456789')
             ->assertJsonPath('student_guardian_phone', '+639123456789');
 
-        $this->patchJson(route('students.update', $response->json('id')), [
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+63989789898',
             'student_guardian_phone' => '+63989789898',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
 
-        $this->patchJson(route('students.update', $response->json('id')), [
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+6398978989871',
             'student_guardian_phone' => '+6398978989871',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
 
-        $this->patchJson(route('students.update', $response->json('id')), [
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+631111112345',
             'student_guardian_phone' => '+631111112345',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
 
-        $this->patchJson(route('students.update', $response->json('id')), [
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+630000012345',
             'student_guardian_phone' => '+630000012345',
         ])->assertOk()

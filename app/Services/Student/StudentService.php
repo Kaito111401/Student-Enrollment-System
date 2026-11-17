@@ -23,8 +23,6 @@ class StudentService
         'student_guardian_name',
         'student_guardian_phone',
         'student_guardian_address',
-        'student_program',
-        'student_year',
     ];
 
     public function __construct(
@@ -41,7 +39,6 @@ class StudentService
     {
         return [
             'student' => $this->getStudentForUser($userId),
-            'courses' => $this->courseService->getStudentFormCourses(),
         ];
     }
 

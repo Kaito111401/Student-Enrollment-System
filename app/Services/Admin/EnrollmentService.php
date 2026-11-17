@@ -22,9 +22,15 @@ class EnrollmentService
         });
     }
 
-    public function paginateEnrollments(int $perPage = 10): LengthAwarePaginator
+    public function paginateEnrollments(
+        int $perPage = 10,
+        ?string $status = null,
+        ?int $enrollmentId = null,
+    ): LengthAwarePaginator
     {
         return Enrollment::with(['student', 'course'])
+            ->when($status !== null, fn ($query) => $query->where('enrollment_status', $status))
+            ->when($enrollmentId !== null, fn ($query) => $query->whereKey($enrollmentId))
             ->latest()
             ->paginate($perPage);
     }
@@ -52,6 +58,35 @@ class EnrollmentService
         $enrollment->save();
 
         return $enrollment->fresh(['student', 'course']);
+    }
+
+    public function reviewEnrollment(int $id, string $action, ?string $note): Enrollment|false|null
+    {
+        return DB::transaction(function () use ($id, $action, $note): Enrollment|false|null {
+            $enrollment = Enrollment::query()->lockForUpdate()->find($id);
+
+            if (! $enrollment) {
+                return null;
+            }
+
+            if ($enrollment->enrollment_status !== 'Pending') {
+                return false;
+            }
+
+            if ($action === 'approve') {
+                $enrollment->enrollment_status = 'Approved';
+                $enrollment->review_note = null;
+            } elseif ($action === 'decline') {
+                $enrollment->enrollment_status = 'Cancelled';
+                $enrollment->review_note = null;
+            } else {
+                $enrollment->review_note = trim(strip_tags((string) $note));
+            }
+
+            $enrollment->save();
+
+            return $enrollment->fresh(['student', 'course']);
+        });
     }
 
     public function deleteEnrollment(int $id): bool

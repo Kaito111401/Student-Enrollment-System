@@ -8,11 +8,6 @@ use Illuminate\Database\Eloquent\Collection;
 
 class CourseService
 {
-    public function getStudentFormCourses(): Collection
-    {
-        return Course::forStudentForm()->get();
-    }
-
     public function paginateStudentPortalCourses(): LengthAwarePaginator
     {
         return Course::forStudentPortal()->paginate(12);

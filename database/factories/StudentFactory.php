@@ -33,8 +33,6 @@ class StudentFactory extends Factory
             'student_guardian_name' => fake()->name(),
             'student_guardian_phone' => fake()->phoneNumber(),
             'student_guardian_address' => fake()->address(),
-            'student_program' => fake()->words(2, true),
-            'student_year' => fake()->randomElement(['1st Year', '2nd Year', '3rd Year', '4th Year']),
         ];
     }
 }

@@ -16,21 +16,12 @@ export type StudentDetailsData = {
     student_guardian_name: string;
     student_guardian_phone: string;
     student_guardian_address: string;
-    student_program: string;
-    student_year: string;
-};
-
-export type StudentCourseOption = {
-    id: number;
-    course_code: string;
-    course_name?: string;
 };
 
 type Props = {
     data: StudentDetailsData;
     setData: (field: keyof StudentDetailsData, value: string) => void;
     errors: Record<string, string>;
-    courses: StudentCourseOption[];
 };
 
 const fields: Array<{
@@ -52,11 +43,8 @@ const fields: Array<{
     { name: 'student_guardian_name', label: 'Guardian name', required: true },
     { name: 'student_guardian_phone', label: 'Guardian phone' },
     { name: 'student_guardian_address', label: 'Guardian address', required: true },
-    { name: 'student_program', label: 'Course' },
-    { name: 'student_year', label: 'Year level' },
 ];
 
-const studentYearOptions = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 const studentGenderOptions = ['Male', 'Female'];
 
 function getLatestBirthdate() {
@@ -68,7 +56,7 @@ function getLatestBirthdate() {
     return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export function StudentDetailsFields({ data, setData, errors, courses }: Props) {
+export function StudentDetailsFields({ data, setData, errors }: Props) {
     return (
         <div className="grid gap-5 sm:grid-cols-2">
             {fields.map((field) => (
@@ -81,21 +69,6 @@ export function StudentDetailsFields({ data, setData, errors, courses }: Props) 
                             onChange={(value) => setData(field.name, value)}
                             error={errors[field.name]}
                         />
-                    ) : field.name === 'student_program' ? (
-                        <select
-                            id={field.name}
-                            value={data.student_program}
-                            onChange={(event) => setData('student_program', event.target.value)}
-                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                        >
-                            <option value="">Select a course</option>
-                            {courses.map((course) => (
-                                <option key={course.id} value={course.course_code}>
-                                    {course.course_code}
-                                    {course.course_name ? ` - ${course.course_name}` : ''}
-                                </option>
-                            ))}
-                        </select>
                     ) : field.name === 'student_gender' ? (
                         <select
                             id={field.name}
@@ -108,20 +81,6 @@ export function StudentDetailsFields({ data, setData, errors, courses }: Props) 
                             {studentGenderOptions.map((gender) => (
                                 <option key={gender} value={gender}>
                                     {gender}
-                                </option>
-                            ))}
-                        </select>
-                    ) : field.name === 'student_year' ? (
-                        <select
-                            id={field.name}
-                            value={data.student_year}
-                            onChange={(event) => setData('student_year', event.target.value)}
-                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                        >
-                            <option value="">Select a year level</option>
-                            {studentYearOptions.map((year) => (
-                                <option key={year} value={year}>
-                                    {year}
                                 </option>
                             ))}
                         </select>

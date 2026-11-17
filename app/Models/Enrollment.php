@@ -16,7 +16,7 @@ class Enrollment extends Model
         'course_id',
         'enrollment_date',
         'enrollment_status',
-
+        'review_note',
     ];
 
     public function student(): BelongsTo

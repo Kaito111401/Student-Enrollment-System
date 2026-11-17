@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Models\Course;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -24,38 +23,15 @@ class StudentService
         'student_guardian_name',
         'student_guardian_phone',
         'student_guardian_address',
-        'student_program',
-        'student_year',
     ];
 
-    public function createStudent(array $data): Student
+    public function paginateStudentUsers(): LengthAwarePaginator
     {
-        $data = $this->sanitizeTextFields($data);
-        $this->validateStudentPhone($data['student_phone'] ?? null);
-        $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
-
-        return DB::transaction(fn () => Student::create($data));
-    }
-
-    public function paginateStudents(): LengthAwarePaginator
-    {
-        return Student::forIndex()->paginate(10);
-    }
-
-    /**
-     * @return array{users: Collection, courses: Collection}
-     */
-    public function getCreateFormOptions(): array
-    {
-        return [
-            'users' => User::availableForStudentProfile()->get(),
-            'courses' => Course::forStudentForm()->get(),
-        ];
-    }
-
-    public function getStudentFormCourses(): Collection
-    {
-        return Course::forStudentForm()->get();
+        return User::query()
+            ->where('role', 'student')
+            ->with('student')
+            ->latest()
+            ->paginate(10);
     }
 
     public function getAllStudents(): Collection
@@ -83,6 +59,19 @@ class StudentService
         $student->update($data);
 
         return $student->fresh(['user', 'enrollments.course']);
+    }
+
+    public function saveStudentProfileForUser(int $userId, array $data): Student
+    {
+        unset($data['user_id']);
+        $data = $this->sanitizeTextFields($data);
+        $this->validateStudentPhone($data['student_phone'] ?? null);
+        $this->validateStudentPhone($data['student_guardian_phone'] ?? null);
+
+        return DB::transaction(fn () => Student::updateOrCreate(
+            ['user_id' => $userId],
+            $data,
+        )->load('user'));
     }
 
     private function sanitizeTextFields(array $data): array
@@ -116,6 +105,15 @@ class StudentService
             : false;
     }
 
+    public function deleteStudentUser(int $userId): bool
+    {
+        $user = User::where('role', 'student')->find($userId);
+
+        return $user
+            ? DB::transaction(fn () => (bool) $user->delete())
+            : false;
+    }
+
     public function getStudentEnrollmentStats(int $studentId): array
     {
         $student = Student::withCount('enrollments')->findOrFail($studentId);
@@ -129,19 +127,6 @@ class StudentService
             'course_count' => $coursesCount,
             'enrollment_count' => $student->enrollments_count,
         ];
-    }
-
-    public function getStudentsByProgram(string $program): Collection
-    {
-        return Student::with(['user', 'enrollments.course'])
-            ->where('student_program', $program)
-            ->latest()
-            ->get();
-    }
-
-    public function getStudentsByDepartment(string $department): Collection
-    {
-        return $this->getStudentsByProgram($department);
     }
 
     public function getActiveStudents(): Collection

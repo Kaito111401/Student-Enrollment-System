@@ -1,11 +1,6 @@
 import HeadingSmall from '@/components/heading-small';
 import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
-import {
-    formatStudentPhoneFields,
-    StudentDetailsFields,
-    type StudentCourseOption,
-    type StudentDetailsData,
-} from '@/components/student-details-fields';
+import { formatStudentPhoneFields, StudentDetailsFields, type StudentDetailsData } from '@/components/student-details-fields';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -31,10 +26,9 @@ function getNameParts(fullName: string) {
 
 type Props = {
     student: Student | null;
-    courses: StudentCourseOption[];
 };
 
-export default function StudentProfile({ student, courses }: Props) {
+export default function StudentProfile({ student }: Props) {
     const { auth, flash } = usePage<SharedData>().props;
     const registeredName = getNameParts(auth.user.name);
     const { data, setData, transform, patch, errors, processing } = useForm<StudentDetailsData>({
@@ -51,8 +45,6 @@ export default function StudentProfile({ student, courses }: Props) {
         student_guardian_name: student?.student_guardian_name ?? '',
         student_guardian_phone: getPhilippinePhoneDigits(student?.student_guardian_phone),
         student_guardian_address: student?.student_guardian_address ?? '',
-        student_program: student?.student_program ?? '',
-        student_year: student?.student_year ?? '',
     });
 
     const submit: FormEventHandler = (event) => {
@@ -73,7 +65,7 @@ export default function StudentProfile({ student, courses }: Props) {
                     {flash.error && <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{flash.error}</p>}
 
                     <form onSubmit={submit} className="space-y-5">
-                        <StudentDetailsFields data={data} setData={(field, value) => setData(field, value)} errors={errors} courses={courses} />
+                        <StudentDetailsFields data={data} setData={(field, value) => setData(field, value)} errors={errors} />
 
                         <Button disabled={processing}>{student ? 'Save changes' : 'Create student profile'}</Button>
                     </form>

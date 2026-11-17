@@ -25,8 +25,6 @@ export interface Student {
     student_guardian_name: string;
     student_guardian_phone: string | null;
     student_guardian_address: string;
-    student_program: string | null;
-    student_year: string | null;
     fullName: string;
     created_at: string;
     updated_at: string;
@@ -51,6 +49,7 @@ export interface Enrollment {
     course_id: number;
     enrollment_date: string;
     enrollment_status: 'Pending' | 'Approved' | 'Cancelled';
+    review_note: string | null;
     created_at: string;
     updated_at: string;
     student?: Student;

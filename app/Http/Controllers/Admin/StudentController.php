@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StudentRequest;
-use App\Models\Student;
+use App\Models\User;
 use App\Services\Admin\StudentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,54 +23,40 @@ class StudentController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin-dashboard/student/index', [
-            'students' => $this->studentService->paginateStudents(),
+            'users' => $this->studentService->paginateStudentUsers(),
         ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create(): Response
+    public function show(Request $request, User $user): JsonResponse|RedirectResponse
     {
-        return Inertia::render('admin-dashboard/student/create', $this->studentService->getCreateFormOptions());
-    }
+        abort_unless($user->role === 'student', 404);
 
-    public function store(StudentRequest $request): RedirectResponse|JsonResponse
-    {
-        $student = $this->studentService->createStudent($request->validated());
-
-        if ($request->expectsJson()) {
-            return response()->json($student, 201);
-        }
-
-        return redirect()
-            ->route('students.index')
-            ->with('success', 'Student created successfully.');
-    }
-
-    public function show(Request $request, Student $student): JsonResponse|RedirectResponse
-    {
         return $request->expectsJson()
-            ? response()->json($student)
+            ? response()->json($user->load('student'))
             : redirect()->route('students.index');
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Student $student): Response
+    public function edit(User $user): Response
     {
+        abort_unless($user->role === 'student', 404);
+
         return Inertia::render('admin-dashboard/student/edit', [
-            'student' => $student,
-            'courses' => $this->studentService->getStudentFormCourses(),
+            'user' => $user,
+            'student' => $user->load('student')->student,
         ]);
     }
 
-    public function update(StudentRequest $request, Student $student): JsonResponse|RedirectResponse
+    public function update(StudentRequest $request, User $user): JsonResponse|RedirectResponse
     {
-        $student = $this->studentService->updateStudent((int) $student->getKey(), $request->validated());
+        abort_unless($user->role === 'student', 404);
 
-        abort_if($student === null, 404);
+        $student = $this->studentService->saveStudentProfileForUser(
+            (int) $user->getKey(),
+            $request->validated(),
+        );
 
         if ($request->expectsJson()) {
             return response()->json($student->fresh());
@@ -78,12 +64,13 @@ class StudentController extends Controller
 
         return redirect()
             ->route('students.index')
-            ->with('success', 'Student information updated successfully.');
+            ->with('success', 'Student profile saved successfully.');
     }
 
-    public function destroy(Request $request, Student $student): JsonResponse|RedirectResponse|HttpResponse
+    public function destroy(Request $request, User $user): JsonResponse|RedirectResponse|HttpResponse
     {
-        abort_unless($this->studentService->deleteStudent((int) $student->getKey()), 404);
+        abort_unless($user->role === 'student', 404);
+        abort_unless($this->studentService->deleteStudentUser((int) $user->getKey()), 404);
 
         if ($request->expectsJson()) {
             return response()->noContent();
@@ -91,6 +78,6 @@ class StudentController extends Controller
 
         return redirect()
             ->route('students.index')
-            ->with('success', 'Student deleted successfully.');
+            ->with('success', 'User account and associated profile deleted successfully.');
     }
 }

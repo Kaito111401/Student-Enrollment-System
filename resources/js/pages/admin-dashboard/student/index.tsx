@@ -4,44 +4,49 @@ import { Head, Link, router } from '@inertiajs/react';
 import { PaginationControls } from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
+import type { User } from '@/types';
 import type { PaginatedData, Student } from '@/types/models';
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy';
 
-type Props = {
-    students: PaginatedData<Student>;
+type StudentUser = User & {
+    student: Student | null;
 };
 
-export default function StudentIndex({ students }: Props) {
-    function deleteStudent(student: Student) {
-        if (!window.confirm(`Are you sure you want to delete this User?`)) {
+type Props = {
+    users: PaginatedData<StudentUser>;
+};
+
+export default function StudentIndex({ users }: Props) {
+    function deleteUser(user: StudentUser) {
+        if (!window.confirm(`Delete ${user.name}'s account, profile, and enrollments? This cannot be undone.`)) {
             return;
         }
 
-        router.delete(route('students.destroy', student.id));
+        router.delete(route('students.destroy', user.id));
     }
 
-    const columns: LegacyColumnDef<Student, unknown>[] = [
+    const columns: LegacyColumnDef<StudentUser, unknown>[] = [
+        { accessorKey: 'name', header: 'Name' },
+        { accessorKey: 'email', header: 'Email' },
         {
-            accessorFn: (student) => [student.student_firstname, student.student_middlename, student.student_lastname].filter(Boolean).join(' '),
-            id: 'fullName',
-            header: 'Student Name',
+            id: 'profileStatus',
+            header: 'Profile',
+            accessorFn: (user) => (user.student ? 'Complete' : 'Incomplete'),
         },
-        { accessorKey: 'student_program', header: 'Course' },
-        { accessorKey: 'student_year', header: 'Year' },
         {
             id: 'actions',
             header: 'Actions',
             enableGlobalFilter: false,
             cell: ({ row }) => {
-                const student = row.original;
+                const user = row.original;
 
                 return (
                     <div className="flex flex-wrap justify-end gap-2">
                         <Button variant="outline" size="sm" asChild>
-                            <Link href={route('students.edit', student.id)}>Edit</Link>
+                            <Link href={route('students.edit', user.id)}>Edit profile</Link>
                         </Button>
-                        <Button variant="destructive" size="sm" onClick={() => deleteStudent(student)}>
-                            Delete
+                        <Button variant="destructive" size="sm" onClick={() => deleteUser(user)}>
+                            Delete account
                         </Button>
                     </div>
                 );
@@ -56,16 +61,13 @@ export default function StudentIndex({ students }: Props) {
             <div className="w-full space-y-6 p-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
-                        <p className="text-muted-foreground text-sm">Manage the students offered by the school.</p>
+                        <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+                        <p className="text-muted-foreground text-sm">View registered student accounts and their profile completion status.</p>
                     </div>
-                    <Button asChild>
-                        <Link href={route('students.create')}>Add Student</Link>
-                    </Button>
                 </div>
 
-                <DataTable columns={columns} data={students.data} searchPlaceholder="Search students..." emptyMessage="No students found." />
-                <PaginationControls pagination={students} />
+                <DataTable columns={columns} data={users.data} searchPlaceholder="Search users..." emptyMessage="No users found." />
+                <PaginationControls pagination={users} />
             </div>
         </AppLayout>
     );

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,8 +21,6 @@ class StudentRequest extends FormRequest
         'student_guardian_name',
         'student_guardian_phone',
         'student_guardian_address',
-        'student_program',
-        'student_year',
     ];
 
     public function authorize(): bool
@@ -48,14 +47,10 @@ class StudentRequest extends FormRequest
     {
         $required = $this->isMethod('patch') ? 'sometimes' : 'required';
         $latestBirthdate = today()->subYears(18)->toDateString();
+        $user = $this->route('user');
+        $studentId = $user instanceof User ? $user->student?->id : null;
 
         return [
-            'user_id' => [
-                $this->isMethod('post') ? 'required' : 'sometimes',
-                'integer',
-                'exists:users,id',
-                Rule::unique('students', 'user_id')->ignore($this->route('student')),
-            ],
             'student_firstname' => [$required, 'string', 'max:16'],
             'student_middlename' => ['nullable', 'string', 'max:24'],
             'student_lastname' => [$required, 'string', 'max:16'],
@@ -63,7 +58,7 @@ class StudentRequest extends FormRequest
                 $required,
                 'email',
                 'max:50',
-                Rule::unique('students', 'student_email')->ignore($this->route('student')),
+                Rule::unique('students', 'student_email')->ignore($studentId),
             ],
             'student_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
             'student_address' => [$required, 'string', 'max:255'],
@@ -74,8 +69,6 @@ class StudentRequest extends FormRequest
             'student_guardian_name' => [$required, 'string', 'max:32'],
             'student_guardian_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
             'student_guardian_address' => [$required, 'string', 'max:255'],
-            'student_program' => ['nullable', 'string', 'max:255', 'exists:courses,course_code'],
-            'student_year' => ['nullable', 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])],
         ];
     }
 

@@ -37,8 +37,6 @@ class StudentProfileRequest extends FormRequest
             'student_guardian_name' => ['required', 'string', 'max:32'],
             'student_guardian_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
             'student_guardian_address' => ['required', 'string', 'max:255'],
-            'student_program' => ['nullable', 'string', 'max:255', 'exists:courses,course_code'],
-            'student_year' => ['nullable', 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])],
         ];
     }
 

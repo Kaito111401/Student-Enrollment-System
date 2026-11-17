@@ -29,15 +29,6 @@ class Course extends Model
         ])->latest();
     }
 
-    public function scopeForStudentForm(Builder $query): Builder
-    {
-        return $query->select([
-            'id',
-            'course_code',
-            'course_name',
-        ])->orderBy('course_name');
-    }
-
     public function scopeForStudentPortal(Builder $query): Builder
     {
         return $query->select([

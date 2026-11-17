@@ -19,8 +19,8 @@ const adminNavItems: NavItem[] = [
         icon: BookOpenText,
     },
     {
-        title: 'Students',
-        url: '/student',
+        title: 'Users',
+        url: '/users',
         icon: UserPen,
     },
 ];
