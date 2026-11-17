@@ -28,8 +28,8 @@ class EnrollmentService
         ?int $enrollmentId = null,
     ): LengthAwarePaginator
     {
-        return Enrollment::with(['student', 'course'])
-            ->when($status !== null, fn ($query) => $query->where('enrollment_status', $status))
+        return Enrollment::withStudentAndCourse()
+            ->when($status !== null, fn ($query) => $query->withStatus($status))
             ->when($enrollmentId !== null, fn ($query) => $query->whereKey($enrollmentId))
             ->latest()
             ->paginate($perPage);
@@ -37,12 +37,12 @@ class EnrollmentService
 
     public function getAllEnrollments(): Collection
     {
-        return Enrollment::with(['student', 'course'])->latest()->get();
+        return Enrollment::withStudentAndCourse()->latest()->get();
     }
 
     public function getEnrollmentById(int $id): ?Enrollment
     {
-        return Enrollment::with(['student', 'course'])->find($id);
+        return Enrollment::withStudentAndCourse()->find($id);
     }
 
     public function updateEnrollment(int $id, array $data): ?Enrollment
@@ -98,8 +98,8 @@ class EnrollmentService
 
     public function getEnrollmentsByCourseId(int $courseId): Collection
     {
-        return Enrollment::with(['student', 'course'])
-            ->where('course_id', $courseId)
+        return Enrollment::withStudentAndCourse()
+            ->forCourse($courseId)
             ->get();
     }
 
@@ -107,9 +107,9 @@ class EnrollmentService
     {
         return [
             'total_enrollments' => Enrollment::count(),
-            'approved_enrollments' => Enrollment::where('enrollment_status', 'Approved')->count(),
-            'cancelled_enrollments' => Enrollment::where('enrollment_status', 'Cancelled')->count(),
-            'pending_enrollments' => Enrollment::where('enrollment_status', 'Pending')->count(),
+            'approved_enrollments' => Enrollment::withStatus('Approved')->count(),
+            'cancelled_enrollments' => Enrollment::withStatus('Cancelled')->count(),
+            'pending_enrollments' => Enrollment::withStatus('Pending')->count(),
         ];
     }
 

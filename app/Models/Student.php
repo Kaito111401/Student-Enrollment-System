@@ -35,6 +35,14 @@ class Student extends Model
         return $query->where('user_id', $userId);
     }
 
+    public function scopeEnrolledInCourse(Builder $query, int $courseId): Builder
+    {
+        return $query->whereHas(
+            'enrollments',
+            fn (Builder $enrollments) => $enrollments->forCourse($courseId),
+        );
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'id');

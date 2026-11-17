@@ -48,8 +48,8 @@ class AdminService
         return [
             'studentsCount' => Student::count(),
             'coursesCount' => Course::count(),
-            'pendingCount' => Enrollment::where('enrollment_status', 'Pending')->count(),
-            'approvedCount' => Enrollment::where('enrollment_status', 'Approved')->count(),
+            'pendingCount' => Enrollment::withStatus('Pending')->count(),
+            'approvedCount' => Enrollment::withStatus('Approved')->count(),
             'enrollmentTrend' => $enrollmentTrend,
             'recentEnrollments' => $recentEnrollments,
         ];

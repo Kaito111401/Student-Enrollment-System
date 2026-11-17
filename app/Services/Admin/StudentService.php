@@ -35,7 +35,7 @@ class StudentService
 
     public function getAllStudents(): Collection
     {
-        return Student::with(['user', 'enrollments.course'])->latest()->get();
+        return Student::with(['user:id,name,email', 'enrollments.course'])->latest()->get();
     }
 
     public function getStudentById(int $id): ?Student
@@ -144,7 +144,7 @@ class StudentService
     public function getActiveStudents(): Collection
     {
         return Student::with(['user', 'enrollments.course'])
-            ->whereHas('enrollments', fn ($query) => $query->where('enrollment_status', 'Approved'))
+            ->whereHas('enrollments', fn ($query) => $query->withStatus('Approved'))
             ->latest()
             ->get();
     }

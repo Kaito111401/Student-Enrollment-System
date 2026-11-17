@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Admin\AdminService as AdminDashboardService;
 use App\Services\Admin\CourseService as AdminCourseService;
 use App\Services\Admin\EnrollmentService as AdminEnrollmentService;
 use App\Services\Admin\StudentService as AdminStudentService;
@@ -104,5 +105,42 @@ class AcademicServicesTest extends TestCase
         ]);
 
         $this->assertSame('Approved', $enrollment?->enrollment_status);
+    }
+
+    public function test_admin_services_reuse_scopes_for_status_and_course_queries(): void
+    {
+        $course = Course::factory()->create();
+        $statuses = ['Approved', 'Pending', 'Cancelled'];
+
+        foreach ($statuses as $status) {
+            $student = Student::factory()->create();
+
+            Enrollment::create([
+                'student_id' => $student->id,
+                'course_id' => $course->id,
+                'enrollment_date' => now(),
+                'enrollment_status' => $status,
+            ]);
+        }
+
+        $enrollmentService = new AdminEnrollmentService;
+        $studentService = new AdminStudentService;
+        $courseService = new AdminCourseService;
+        $dashboardService = new AdminDashboardService;
+
+        $this->assertCount(1, $enrollmentService->paginateEnrollments(status: 'Approved'));
+        $this->assertCount(1, $studentService->getActiveStudents());
+        $this->assertCount(3, $courseService->getStudentsInCourse($course->id));
+        $this->assertSame(3, $courseService->getCourseEnrollmentStats($course->id)['enrollment_count']);
+        $this->assertSame([
+            'total_enrollments' => 3,
+            'approved_enrollments' => 1,
+            'cancelled_enrollments' => 1,
+            'pending_enrollments' => 1,
+        ], $enrollmentService->getEnrollmentStatistics());
+
+        $dashboard = $dashboardService->getDashboardData();
+        $this->assertSame(1, $dashboard['approvedCount']);
+        $this->assertSame(1, $dashboard['pendingCount']);
     }
 }

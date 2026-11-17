@@ -40,6 +40,11 @@ class Course extends Model
         ])->orderBy('course_name');
     }
 
+    public function scopeWithEnrollmentStudents(Builder $query): Builder
+    {
+        return $query->with('enrollments.student');
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class, 'course_id', 'id');

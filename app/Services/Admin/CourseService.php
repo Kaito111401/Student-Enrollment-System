@@ -31,12 +31,12 @@ class CourseService
 
     public function getAllCourses(): Collection
     {
-        return Course::with('enrollments.student')->latest()->get();
+        return Course::withEnrollmentStudents()->latest()->get();
     }
 
     public function getCourseById(int $id): ?Course
     {
-        return Course::with('enrollments.student')->find($id);
+        return Course::withEnrollmentStudents()->find($id);
     }
 
     public function updateCourse(int $id, array $data): ?Course
@@ -66,8 +66,7 @@ class CourseService
 
     public function getStudentsInCourse(int $courseId): Collection
     {
-        return Student::query()
-            ->whereHas('enrollments', fn ($query) => $query->where('course_id', $courseId))
+        return Student::enrolledInCourse($courseId)
             ->latest()
             ->get();
     }
@@ -79,11 +78,8 @@ class CourseService
         return [
             'course_id' => $course->id,
             'course_name' => $course->course_name,
-            'student_count' => Student::whereHas(
-                'enrollments',
-                fn ($query) => $query->where('course_id', $courseId),
-            )->count(),
-            'enrollment_count' => Enrollment::where('course_id', $courseId)->count(),
+            'student_count' => Student::enrolledInCourse($courseId)->count(),
+            'enrollment_count' => Enrollment::forCourse($courseId)->count(),
         ];
     }
 
