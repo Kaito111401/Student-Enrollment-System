@@ -19,14 +19,14 @@ return new class extends Migration
             $table->string('student_lastname');
             $table->string('student_middlename')->nullable();
             $table->string('student_email')->unique();
-            $table->string('student_phone', 11)->nullable();
+            $table->string('student_phone', 13)->nullable();
             $table->string('student_address');
             $table->string('student_gender');
             $table->date('student_birthdate');
             $table->string('student_nationality');
             $table->string('student_religion')->nullable();
             $table->string('student_guardian_name');
-            $table->string('student_guardian_phone', 11)->nullable();
+            $table->string('student_guardian_phone', 13)->nullable();
             $table->string('student_guardian_address');
             $table->string('student_program')->nullable();
             $table->string('student_year')->nullable();
