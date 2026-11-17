@@ -20,9 +20,7 @@ class CourseService
 
     public function getCoursesForStudent(int $studentId): Collection
     {
-        return Course::query()
-            ->whereHas('enrollments', fn ($query) => $query->where('student_id', $studentId))
-            ->with('enrollments')
+        return Course::withEnrollmentsForStudent($studentId)
             ->latest()
             ->get();
     }

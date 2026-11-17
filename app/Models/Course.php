@@ -45,6 +45,14 @@ class Course extends Model
         return $query->with('enrollments.student');
     }
 
+    public function scopeWithEnrollmentsForStudent(Builder $query, int $studentId): Builder
+    {
+        return $query->whereHas(
+            'enrollments',
+            fn (Builder $enrollments) => $enrollments->forStudent($studentId),
+        )->with('enrollments');
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class, 'course_id', 'id');

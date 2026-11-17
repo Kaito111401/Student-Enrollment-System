@@ -14,27 +14,18 @@ class EnrollmentService
     public function getDashboardData(?Student $student): array
     {
         $recentEnrollments = $student
-            ? $student->enrollments()
-                ->with('course:id,course_code,course_name')
-                ->latest()
-                ->take(6)
-                ->get()
+            ? $student->enrollments()->recentForStudentDashboard()->get()
             : collect();
         $currentCourses = $student
-            ? $student->enrollments()
-                ->with('course:id,course_code,course_name,units')
-                ->where('enrollment_status', 'Approved')
-                ->latest()
-                ->take(4)
-                ->get()
+            ? $student->enrollments()->currentForStudentDashboard()->get()
             : collect();
 
         return [
             'currentCourseCount' => $student
-                ? $student->enrollments()->where('enrollment_status', 'Approved')->distinct('course_id')->count('course_id')
+                ? $student->enrollments()->withStatus('Approved')->distinct('course_id')->count('course_id')
                 : 0,
             'pendingCount' => $student
-                ? $student->enrollments()->where('enrollment_status', 'Pending')->count()
+                ? $student->enrollments()->withStatus('Pending')->count()
                 : 0,
             'currentCourses' => $currentCourses->map(fn (Enrollment $enrollment) => [
                 'id' => $enrollment->course?->id,
@@ -56,7 +47,7 @@ class EnrollmentService
     {
         return $student
             ? $student->enrollments()
-                ->whereIn('enrollment_status', ['Pending', 'Approved'])
+                ->active()
                 ->pluck('enrollment_status', 'course_id')
             : collect();
     }
@@ -71,8 +62,8 @@ class EnrollmentService
             }
 
             $alreadyEnrolled = $student->enrollments()
-                ->where('course_id', $courseId)
-                ->whereIn('enrollment_status', ['Pending', 'Approved'])
+                ->forCourse($courseId)
+                ->active()
                 ->exists();
 
             if ($alreadyEnrolled) {
@@ -88,17 +79,16 @@ class EnrollmentService
 
     public function getStudentEnrollments(int $userId): LengthAwarePaginator
     {
-        return Enrollment::query()
-            ->with('course:id,course_code,course_name')
-            ->whereHas('student', fn ($query) => $query->where('user_id', $userId))
+        return Enrollment::forStudentUser($userId)
+            ->withCourseSummary()
             ->latest()
             ->paginate(10);
     }
 
     public function getEnrollmentsByStudentId(int $studentId): Collection
     {
-        return Enrollment::with(['student', 'course'])
-            ->where('student_id', $studentId)
+        return Enrollment::withStudentAndCourse()
+            ->forStudent($studentId)
             ->get();
     }
 }

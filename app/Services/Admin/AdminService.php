@@ -12,8 +12,7 @@ class AdminService
     {
         $now = now();
         $trendStart = $now->copy()->startOfMonth()->subMonths(5);
-        $monthlyCounts = Enrollment::query()
-            ->whereBetween('created_at', [$trendStart, $now])
+        $monthlyCounts = Enrollment::createdBetween($trendStart, $now)
             ->get(['created_at'])
             ->countBy(fn (Enrollment $enrollment) => $enrollment->created_at->format('Y-m'));
 
@@ -27,13 +26,7 @@ class AdminService
                 ];
             });
 
-        $recentEnrollments = Enrollment::query()
-            ->with([
-                'student:id,student_firstname,student_middlename,student_lastname',
-                'course:id,course_code,course_name',
-            ])
-            ->latest()
-            ->take(6)
+        $recentEnrollments = Enrollment::recentForDashboard()
             ->get()
             ->map(fn (Enrollment $enrollment) => [
                 'id' => $enrollment->id,

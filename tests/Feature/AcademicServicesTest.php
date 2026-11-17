@@ -142,5 +142,30 @@ class AcademicServicesTest extends TestCase
         $dashboard = $dashboardService->getDashboardData();
         $this->assertSame(1, $dashboard['approvedCount']);
         $this->assertSame(1, $dashboard['pendingCount']);
+        $this->assertCount(3, $dashboard['recentEnrollments']);
+    }
+
+    public function test_admin_dashboard_trend_excludes_enrollments_outside_its_date_range(): void
+    {
+        $student = Student::factory()->create();
+        $course = Course::factory()->create();
+
+        Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+        ]);
+        $oldEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+        ]);
+        $oldEnrollment->created_at = now()->startOfMonth()->subMonths(6);
+        $oldEnrollment->save();
+
+        $dashboard = (new AdminDashboardService)->getDashboardData();
+
+        $this->assertSame(1, $dashboard['enrollmentTrend']->sum('count'));
+        $this->assertSame(1, $dashboard['enrollmentTrend']->last()['count']);
     }
 }
