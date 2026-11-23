@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import type { Course, PaginatedData } from '@/types/models';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { BookOpen } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -71,11 +71,8 @@ export default function CourseIndex({ courses, activeEnrollments, hasStudentProf
                                                 {status === 'Approved' ? 'Enrolled' : 'Pending'}
                                             </span>
                                         ) : hasStudentProfile ? (
-                                            <Button
-                                                size="sm"
-                                                onClick={() => router.post(route('student.courses.enroll', course.id), {}, { preserveScroll: true })}
-                                            >
-                                                Enroll now
+                                            <Button size="sm" asChild>
+                                                <Link href={route('student.courses.enroll.create', course.id)}>Enroll now</Link>
                                             </Button>
                                         ) : (
                                             <Button size="sm" asChild>

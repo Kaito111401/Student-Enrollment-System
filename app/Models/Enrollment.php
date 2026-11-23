@@ -18,6 +18,10 @@ class Enrollment extends Model
         'course_id',
         'enrollment_date',
         'enrollment_status',
+        'year_level',
+        'document_1_path',
+        'document_2_path',
+        'document_3_path',
         'review_note',
     ];
 

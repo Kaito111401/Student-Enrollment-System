@@ -8,6 +8,7 @@ use App\Http\Requests\EnrollmentReviewRequest;
 use App\Models\Enrollment;
 use App\Services\Admin\EnrollmentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -55,7 +56,7 @@ class EnrollmentController extends Controller
         };
 
         return redirect()
-            ->route('enrollments.index')
+            ->route('enrollments.show', $enrollment)
             ->with('success', $message);
     }
 
@@ -79,15 +80,61 @@ class EnrollmentController extends Controller
 
     public function show(Request $request, Enrollment $enrollment)
     {
-        if (! $request->expectsJson()) {
-            return redirect()->route('enrollments.index');
-        }
-
         $enrollment = $this->enrollmentService->getEnrollmentById((int) $enrollment->getKey());
 
         abort_if($enrollment === null, 404);
 
-        return response()->json($enrollment);
+        if ($request->expectsJson()) {
+            return response()->json($enrollment);
+        }
+
+        $documentLabels = $enrollment->year_level === '1st Year'
+            ? [
+                'document_1' => 'Form 137 / Senior High Report Card',
+                'document_2' => 'Birth Certificate',
+                'document_3' => 'Document 3',
+            ]
+            : [
+                'document_1' => 'Document 1',
+                'document_2' => 'Document 2',
+            ];
+
+        $documents = collect($documentLabels)
+            ->filter(fn (string $label, string $field) => filled($enrollment->{$field.'_path'}))
+            ->map(fn (string $label, string $field) => [
+                'label' => $label,
+                'url' => route('enrollments.document', [
+                    'enrollment' => $enrollment->id,
+                    'document' => $field,
+                ], absolute: false),
+                'filename' => basename((string) $enrollment->{$field.'_path'}),
+            ])
+            ->values();
+
+        return Inertia::render('admin-dashboard/enrollment/show', [
+            'enrollment' => $enrollment,
+            'documents' => $documents,
+        ]);
+    }
+
+    public function document(Enrollment $enrollment, string $document)
+    {
+        $field = in_array($document, ['document_1', 'document_2', 'document_3'], true)
+            ? $document.'_path'
+            : null;
+
+        abort_if($field === null, 404);
+
+        $path = $enrollment->{$field};
+        abort_if(! $path || ! Storage::disk('local')->exists($path), 404);
+
+        $disk = Storage::disk('local');
+
+        return response()->file($disk->path($path), [
+            'Content-Type' => $disk->mimeType($path) ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.basename($path).'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function edit(Enrollment $enrollment)

@@ -26,8 +26,13 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
         Route::get('dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('courses', [StudentCourseController::class, 'index'])->name('courses.index');
+        Route::get('courses/{course}/enroll', [StudentEnrollmentController::class, 'create'])->name('courses.enroll.create');
         Route::post('courses/{course}/enroll', [StudentEnrollmentController::class, 'store'])->name('courses.enroll');
         Route::get('enrollments', [StudentEnrollmentController::class, 'index'])->name('enrollments.index');
+        Route::get('enrollments/{enrollment}', [StudentEnrollmentController::class, 'show'])->name('enrollments.show');
+        Route::post('enrollments/{enrollment}/documents', [StudentEnrollmentController::class, 'updateDocuments'])->name('enrollments.documents.update');
+        Route::delete('enrollments/{enrollment}/documents/{document}', [StudentEnrollmentController::class, 'removeDocument'])->name('enrollments.documents.remove');
+        Route::get('enrollments/{enrollment}/documents/{document}', [StudentEnrollmentController::class, 'document'])->name('enrollments.document');
         Route::get('profile', fn () => redirect()->route('student.profile.edit'))->name('profile.legacy');
     });
 
@@ -36,6 +41,7 @@ Route::middleware(['auth'])->group(function () {
 
         Route::resource('courses', CourseController::class);
         Route::resource('enrollments', EnrollmentController::class);
+        Route::get('enrollments/{enrollment}/documents/{document}', [EnrollmentController::class, 'document'])->name('enrollments.document');
         Route::post('enrollments/{enrollment}/review', [EnrollmentController::class, 'review'])->name('enrollments.review');
         Route::patch('users/{user}/role', [AdminStudentController::class, 'updateRole'])->name('students.role.update');
         Route::resource('users', AdminStudentController::class)->except(['create', 'store'])->names([

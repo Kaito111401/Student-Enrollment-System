@@ -114,7 +114,7 @@ export default function Dashboard({ studentsCount, coursesCount, pendingCount, a
             cell: ({ row }) => (
                 <Button asChild size="sm" variant="outline">
                     <Link
-                        href={route('enrollments.index', { status: 'All', enrollment_id: row.original.id })}
+                        href={route('enrollments.show', row.original.id)}
                         aria-label={`Check enrollment status for ${row.original.studentName}`}
                     >
                         Check status
@@ -145,9 +145,14 @@ export default function Dashboard({ studentsCount, coursesCount, pendingCount, a
                         <h1 className="text-foreground mt-1 text-2xl font-semibold tracking-tight">Enrollment overview</h1>
                         <p className="text-muted-foreground mt-1 text-sm">A live snapshot of your students, courses, and registration activity.</p>
                     </div>
-                    <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                        <CalendarDays className="size-4 text-cyan-800 dark:text-cyan-300" aria-hidden="true" />
-                        <span>{today}</span>
+                    <div className="flex items-center gap-3">
+                        <div className="text-muted-foreground flex items-center gap-2 text-sm">
+                            <CalendarDays className="size-4 text-cyan-800 dark:text-cyan-300" aria-hidden="true" />
+                            <span>{today}</span>
+                        </div>
+                        <Button asChild>
+                            <Link href={route('enrollments.index')}>Enrollment</Link>
+                        </Button>
                     </div>
                 </header>
 

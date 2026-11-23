@@ -7,6 +7,8 @@ use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StudentPortalTest extends TestCase
@@ -53,6 +55,7 @@ class StudentPortalTest extends TestCase
 
     public function test_students_can_browse_courses_and_submit_an_enrollment_for_their_own_profile(): void
     {
+        Storage::fake('local');
         $user = User::factory()->create();
         $student = Student::factory()->create(['user_id' => $user->id]);
         $course = Course::factory()->create();
@@ -64,14 +67,133 @@ class StudentPortalTest extends TestCase
                 ->has('courses.data', 1)
                 ->where('hasStudentProfile', true));
 
-        $this->post(route('student.courses.enroll', $course))
+        $this->post(route('student.courses.enroll', $course), [
+            'year_level' => '2nd Year',
+            'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+            'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+        ])
             ->assertRedirect(route('student.enrollments.index'));
 
+        $enrollment = Enrollment::query()->sole();
+
         $this->assertDatabaseHas('enrollments', [
+            'id' => $enrollment->id,
             'student_id' => $student->id,
             'course_id' => $course->id,
             'enrollment_status' => 'Pending',
+            'year_level' => '2nd Year',
         ]);
+        Storage::disk('local')->assertExists($enrollment->document_1_path);
+        Storage::disk('local')->assertExists($enrollment->document_2_path);
+    }
+
+    public function test_student_enrollment_rejects_non_pdf_documents(): void
+    {
+        $user = User::factory()->create();
+        $course = Course::factory()->create();
+        Student::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)
+            ->from(route('student.courses.enroll.create', $course))
+            ->post(route('student.courses.enroll', $course), [
+                'year_level' => '2nd Year',
+                'document_1' => UploadedFile::fake()->image('document-1.jpg'),
+                'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+            ])
+            ->assertSessionHasErrors('document_1');
+
+        $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_student_can_check_own_enrollment_and_replace_requested_documents(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $otherStudent = Student::factory()->create();
+        $course = Course::factory()->create();
+        $oldDocumentPath = 'enrollment-documents/'.$student->id.'/old-document-1.pdf';
+        $otherEnrollment = Enrollment::create([
+            'student_id' => $otherStudent->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'year_level' => '2nd Year',
+        ]);
+        Storage::disk('local')->put($oldDocumentPath, '%PDF-1.4 old document');
+        $document2Path = 'enrollment-documents/'.$student->id.'/document-2.pdf';
+        Storage::disk('local')->put($document2Path, '%PDF-1.4 unchanged document');
+        $enrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'year_level' => '2nd Year',
+            'document_1_path' => $oldDocumentPath,
+            'document_2_path' => $document2Path,
+            'review_note' => 'Please replace Document 1.',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('student.enrollments.show', $enrollment))
+            ->assertInertia(fn ($page) => $page
+                ->component('student-dashboard/enrollment/show')
+                ->where('enrollment.id', $enrollment->id)
+                ->where('enrollment.review_note', 'Please replace Document 1.')
+                ->has('documents', 2));
+
+        $this->get(route('student.enrollments.show', $otherEnrollment))->assertNotFound();
+
+        $this->delete(route('student.enrollments.documents.remove', [
+            'enrollment' => $enrollment,
+            'document' => 'document_1',
+        ]))->assertRedirect(route('student.enrollments.show', $enrollment));
+
+        $enrollment->refresh();
+        $this->assertNull($enrollment->document_1_path);
+        $this->assertSame('Please replace Document 1.', $enrollment->review_note);
+        Storage::disk('local')->assertMissing($oldDocumentPath);
+        Storage::disk('local')->assertExists($document2Path);
+
+        $this->post(route('student.enrollments.documents.update', $enrollment), [
+            'document_1' => UploadedFile::fake()->createWithContent('replacement.pdf', '%PDF-1.4 replacement'),
+        ])->assertRedirect(route('student.enrollments.show', $enrollment));
+
+        $enrollment->refresh();
+        $this->assertNull($enrollment->review_note);
+        $this->assertNotSame($oldDocumentPath, $enrollment->document_1_path);
+        $this->assertSame($document2Path, $enrollment->document_2_path);
+        Storage::disk('local')->assertMissing($oldDocumentPath);
+        Storage::disk('local')->assertExists($enrollment->document_1_path);
+        Storage::disk('local')->assertExists($document2Path);
+    }
+
+    public function test_student_can_remove_a_document_from_any_pending_enrollment(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $course = Course::factory()->create();
+        $path = 'enrollment-documents/'.$student->id.'/document-1.pdf';
+        Storage::disk('local')->put($path, '%PDF-1.4 document');
+        $enrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'year_level' => '2nd Year',
+            'document_1_path' => $path,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('student.enrollments.documents.remove', [
+                'enrollment' => $enrollment,
+                'document' => 'document_1',
+            ]))
+            ->assertRedirect(route('student.enrollments.show', $enrollment));
+
+        $this->assertDatabaseHas('enrollments', [
+            'id' => $enrollment->id,
+            'document_1_path' => null,
+        ]);
+        Storage::disk('local')->assertMissing($path);
     }
 
     public function test_students_must_complete_their_profile_before_enrolling(): void

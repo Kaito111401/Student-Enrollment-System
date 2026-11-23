@@ -1,12 +1,10 @@
 import { PaginationControls } from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
-import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import type { Enrollment, PaginatedData } from '@/types/models';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { LegacyColumnDef } from '@tanstack/react-table/legacy';
-import { useState, type FormEvent } from 'react';
 
 const columns: LegacyColumnDef<Enrollment, unknown>[] = [
     {
@@ -46,74 +44,14 @@ const columns: LegacyColumnDef<Enrollment, unknown>[] = [
     },
     {
         id: 'actions',
-        header: 'Review',
-        cell: ({ row }) => <EnrollmentReviewActions enrollment={row.original} />,
+        header: 'Details',
+        cell: ({ row }) => (
+            <Button size="sm" variant="outline" asChild>
+                <Link href={route('enrollments.show', row.original.id)}>Check status</Link>
+            </Button>
+        ),
     },
 ];
-
-function EnrollmentReviewActions({ enrollment }: { enrollment: Enrollment }) {
-    const [requestingChanges, setRequestingChanges] = useState(false);
-    const { data, setData, post, processing, errors, reset } = useForm({
-        action: 'request_changes' as const,
-        note: enrollment.review_note ?? '',
-    });
-
-    function submitModificationRequest(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        post(route('enrollments.review', enrollment.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                reset('note');
-                setRequestingChanges(false);
-            },
-        });
-    }
-
-    if (enrollment.enrollment_status !== 'Pending') {
-        return <span className="text-muted-foreground text-sm">No action needed</span>;
-    }
-
-    return (
-        <div className="min-w-52 space-y-2">
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    size="sm"
-                    disabled={processing}
-                    onClick={() => router.post(route('enrollments.review', enrollment.id), { action: 'approve' }, { preserveScroll: true })}
-                >
-                    Accept
-                </Button>
-                <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={processing}
-                    onClick={() => router.post(route('enrollments.review', enrollment.id), { action: 'decline' }, { preserveScroll: true })}
-                >
-                    Decline
-                </Button>
-                <Button size="sm" variant="outline" disabled={processing} onClick={() => setRequestingChanges((visible) => !visible)}>
-                    Request changes
-                </Button>
-            </div>
-            {requestingChanges && (
-                <form onSubmit={submitModificationRequest} className="space-y-2">
-                    <Textarea
-                        aria-label="Modification request"
-                        placeholder="Explain what the student needs to change..."
-                        value={data.note}
-                        onChange={(event) => setData('note', event.target.value)}
-                        maxLength={2000}
-                        required
-                    />
-                    {errors.note && <p className="text-destructive text-sm">{errors.note}</p>}
-                    <Button type="submit" size="sm" disabled={processing}>
-                        {processing ? 'Sending...' : 'Send request'}
-                    </Button>
-                </form>
-            )}
-        </div>
-    );
-}
 
 export default function EnrollmentIndex({
     enrollments,

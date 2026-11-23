@@ -49,6 +49,10 @@ export interface Enrollment {
     course_id: number;
     enrollment_date: string;
     enrollment_status: 'Pending' | 'Approved' | 'Cancelled';
+    year_level: '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | null;
+    document_1_path: string | null;
+    document_2_path: string | null;
+    document_3_path: string | null;
     review_note: string | null;
     created_at: string;
     updated_at: string;

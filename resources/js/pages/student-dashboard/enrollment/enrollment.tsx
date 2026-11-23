@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import type { Enrollment, PaginatedData } from '@/types/models';
@@ -44,17 +45,27 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                                             </p>
                                         )}
                                     </div>
-                                    <span
-                                        className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
-                                            enrollment.enrollment_status === 'Approved'
-                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                                : enrollment.enrollment_status === 'Pending'
-                                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                                  : 'bg-muted text-muted-foreground'
-                                        }`}
-                                    >
-                                        {enrollment.enrollment_status === 'Cancelled' ? 'Declined' : enrollment.enrollment_status}
-                                    </span>
+                                    <div className="flex items-center gap-3">
+                                        <span
+                                            className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
+                                                enrollment.enrollment_status === 'Approved'
+                                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                    : enrollment.enrollment_status === 'Pending'
+                                                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                      : 'bg-muted text-muted-foreground'
+                                            }`}
+                                        >
+                                            {enrollment.enrollment_status === 'Cancelled' ? 'Declined' : enrollment.enrollment_status}
+                                        </span>
+                                        <Button size="sm" variant="outline" asChild>
+                                            <Link href={route('student.enrollments.show', enrollment.id)}>Check status</Link>
+                                        </Button>
+                                        {enrollment.enrollment_status === 'Pending' && (
+                                            <Button size="sm" asChild>
+                                                <Link href={route('student.enrollments.show', enrollment.id)}>Manage documents</Link>
+                                            </Button>
+                                        )}
+                                    </div>
                                 </article>
                             ))}
                         </div>

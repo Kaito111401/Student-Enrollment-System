@@ -23,6 +23,11 @@ const adminNavItems: NavItem[] = [
         url: '/users',
         icon: UserPen,
     },
+    {
+        title: 'Enrollment',
+        url: '/enrollments',
+        icon: ListChecks,
+    },
 ];
 
 const studentNavItems: NavItem[] = [

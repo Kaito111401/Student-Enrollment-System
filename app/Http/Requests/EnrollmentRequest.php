@@ -14,12 +14,16 @@ class EnrollmentRequest extends FormRequest
 
     public function rules(): array
     {
-        $required = $this->isMethod('patch') ? 'sometimes' : 'required';
+        $isStudentEnrollment = $this->isMethod('post') && $this->route('course') !== null;
+        $required = $this->isMethod('patch') || $isStudentEnrollment ? 'sometimes' : 'required';
         $statusRequired = $this->isMethod('post') || $this->isMethod('patch')
             ? 'sometimes'
             : $required;
+        $firstYearDocumentRules = $this->input('year_level') === '1st Year'
+            ? ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240']
+            : ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
 
-        return [
+        $rules = [
             'student_id' => [$required, 'integer', 'exists:students,id'],
             'course_id' => [$required, 'integer', 'exists:courses,id'],
             'enrollment_date' => [$required, 'date'],
@@ -28,5 +32,14 @@ class EnrollmentRequest extends FormRequest
                 Rule::in(['Pending', 'Approved', 'Cancelled']),
             ],
         ];
+
+        if ($isStudentEnrollment) {
+            $rules['year_level'] = ['required', 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])];
+            $rules['document_1'] = ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
+            $rules['document_2'] = ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
+            $rules['document_3'] = $firstYearDocumentRules;
+        }
+
+        return $rules;
     }
 }

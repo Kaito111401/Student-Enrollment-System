@@ -8,6 +8,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class EnrollmentService
 {
@@ -52,9 +54,14 @@ class EnrollmentService
             : collect();
     }
 
-    public function enrollStudentInCourse(int $userId, int $courseId): Enrollment|false|null
+    public function enrollStudentInCourse(
+        int $userId,
+        int $courseId,
+        string $yearLevel,
+        array $documents = [],
+    ): Enrollment|false|null
     {
-        return DB::transaction(function () use ($userId, $courseId): Enrollment|false|null {
+        return DB::transaction(function () use ($userId, $courseId, $yearLevel, $documents): Enrollment|false|null {
             $student = Student::forUser($userId)->lockForUpdate()->first();
 
             if (! $student) {
@@ -70,9 +77,29 @@ class EnrollmentService
                 return false;
             }
 
+            $documentPaths = [];
+
+            foreach ($documents as $field => $document) {
+                if (! $document) {
+                    continue;
+                }
+
+                $extension = $document->getClientOriginalExtension();
+                $filename = Str::uuid().'-'.$field.'.'.$extension;
+                $documentPaths[$field.'_path'] = $document->storeAs(
+                    'enrollment-documents/'.$student->getKey(),
+                    $filename,
+                    'local',
+                );
+            }
+
             return $student->enrollments()->create([
                 'course_id' => $courseId,
                 'enrollment_date' => now(),
+                'year_level' => $yearLevel,
+                'document_1_path' => $documentPaths['document_1_path'] ?? null,
+                'document_2_path' => $documentPaths['document_2_path'] ?? null,
+                'document_3_path' => $documentPaths['document_3_path'] ?? null,
             ]);
         });
     }
@@ -83,6 +110,123 @@ class EnrollmentService
             ->withCourseSummary()
             ->latest()
             ->paginate(10);
+    }
+
+    public function getStudentEnrollment(int $userId, int $enrollmentId): ?Enrollment
+    {
+        return Enrollment::forStudentUser($userId)
+            ->withStudentAndCourse()
+            ->find($enrollmentId);
+    }
+
+    public function updateStudentEnrollmentDocuments(int $userId, int $enrollmentId, array $documents): Enrollment|false|null
+    {
+        $result = DB::transaction(function () use ($userId, $enrollmentId, $documents): array|false|null {
+            $enrollment = Enrollment::forStudentUser($userId)
+                ->lockForUpdate()
+                ->find($enrollmentId);
+
+            if (! $enrollment) {
+                return null;
+            }
+
+            if ($enrollment->enrollment_status !== 'Pending') {
+                return false;
+            }
+
+            $newPaths = [];
+            $oldPaths = [];
+
+            foreach ($documents as $field => $document) {
+                if (! $document) {
+                    continue;
+                }
+
+                $pathField = $field.'_path';
+                $oldPath = $enrollment->{$pathField};
+                $path = $document->storeAs(
+                    'enrollment-documents/'.$enrollment->student_id,
+                    Str::uuid().'-'.$field.'.pdf',
+                    'local',
+                );
+
+                if (! is_string($path)) {
+                    throw new \RuntimeException('Unable to store the replacement enrollment document.');
+                }
+
+                $newPaths[$pathField] = $path;
+
+                if ($oldPath) {
+                    $oldPaths[] = $oldPath;
+                }
+            }
+
+            $enrollment->fill($newPaths);
+            $enrollment->review_note = null;
+            $enrollment->save();
+
+            return [
+                'enrollment' => $enrollment->fresh(['student', 'course']),
+                'oldPaths' => $oldPaths,
+            ];
+        });
+
+        if ($result === null || $result === false) {
+            return $result;
+        }
+
+        if ($result['oldPaths'] && ! Storage::disk('local')->delete($result['oldPaths'])) {
+            logger()->warning('Unable to remove replaced enrollment documents.', [
+                'enrollment_id' => $enrollmentId,
+            ]);
+        }
+
+        return $result['enrollment'];
+    }
+
+    public function removeStudentEnrollmentDocument(int $userId, int $enrollmentId, string $field): Enrollment|false|null
+    {
+        $result = DB::transaction(function () use ($userId, $enrollmentId, $field): array|false|null {
+            $enrollment = Enrollment::forStudentUser($userId)
+                ->lockForUpdate()
+                ->find($enrollmentId);
+
+            if (! $enrollment) {
+                return null;
+            }
+
+            if ($enrollment->enrollment_status !== 'Pending') {
+                return false;
+            }
+
+            $pathField = $field.'_path';
+            $path = $enrollment->{$pathField};
+
+            if (! $path) {
+                return false;
+            }
+
+            $enrollment->{$pathField} = null;
+            $enrollment->save();
+
+            return [
+                'enrollment' => $enrollment->fresh(['student', 'course']),
+                'path' => $path,
+            ];
+        });
+
+        if ($result === null || $result === false) {
+            return $result;
+        }
+
+        if (! Storage::disk('local')->delete($result['path'])) {
+            logger()->warning('Unable to remove a student enrollment document from storage.', [
+                'enrollment_id' => $enrollmentId,
+                'document' => $field,
+            ]);
+        }
+
+        return $result['enrollment'];
     }
 
     public function getEnrollmentsByStudentId(int $studentId): Collection

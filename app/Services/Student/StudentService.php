@@ -76,14 +76,39 @@ class StudentService
         ];
     }
 
-    public function enrollStudentInCourse(int $userId, int $courseId): Enrollment|false|null
+    public function enrollStudentInCourse(
+        int $userId,
+        int $courseId,
+        string $yearLevel,
+        array $documents = [],
+    ): Enrollment|false|null
     {
-        return $this->enrollmentService->enrollStudentInCourse($userId, $courseId);
+        return $this->enrollmentService->enrollStudentInCourse(
+            $userId,
+            $courseId,
+            $yearLevel,
+            $documents,
+        );
     }
 
     public function getStudentEnrollments(int $userId): LengthAwarePaginator
     {
         return $this->enrollmentService->getStudentEnrollments($userId);
+    }
+
+    public function getStudentEnrollment(int $userId, int $enrollmentId): ?Enrollment
+    {
+        return $this->enrollmentService->getStudentEnrollment($userId, $enrollmentId);
+    }
+
+    public function updateStudentEnrollmentDocuments(int $userId, int $enrollmentId, array $documents): Enrollment|false|null
+    {
+        return $this->enrollmentService->updateStudentEnrollmentDocuments($userId, $enrollmentId, $documents);
+    }
+
+    public function removeStudentEnrollmentDocument(int $userId, int $enrollmentId, string $field): Enrollment|false|null
+    {
+        return $this->enrollmentService->removeStudentEnrollmentDocument($userId, $enrollmentId, $field);
     }
 
     private function sanitizeTextFields(array $data): array

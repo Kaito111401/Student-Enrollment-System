@@ -19,6 +19,10 @@ return new class extends Migration
             $table->foreignIdFor(Course::class, 'course_id')->constrained(table: 'courses', column: 'id')->onDelete('cascade');
             $table->timestamp('enrollment_date');
             $table->enum('enrollment_status', ['Pending', 'Approved', 'Cancelled'])->default('Pending');
+            $table->enum('year_level', ['1st Year', '2nd Year', '3rd Year', '4th Year'])->nullable();
+            $table->string('document_1_path')->nullable();
+            $table->string('document_2_path')->nullable();
+            $table->string('document_3_path')->nullable();
             $table->text('review_note')->nullable();
             $table->timestamps();
         });
