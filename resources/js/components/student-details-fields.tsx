@@ -48,12 +48,43 @@ const fields: Array<{
 const studentGenderOptions = ['Male', 'Female'];
 
 function getLatestBirthdate() {
+    return getBirthdateYearsAgo(18);
+}
+
+function getEarliestBirthdate() {
+    return getBirthdateYearsAgo(100);
+}
+
+function getBirthdateYearsAgo(years: number) {
     const today = new Date();
-    const year = today.getFullYear() - 18;
+    const year = today.getFullYear() - years;
     const month = today.getMonth();
     const day = Math.min(today.getDate(), new Date(year, month + 1, 0).getDate());
 
     return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function confirmStudentBirthdate(birthdate: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate);
+
+    if (!match) {
+        return true;
+    }
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day) {
+        return true;
+    }
+
+    const today = new Date();
+    const hasHadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
+    const age = today.getFullYear() - year - (hasHadBirthday ? 0 : 1);
+
+    return age < 65 || window.confirm(`The birthdate you entered indicates an age of ${age} years. Is this correct?`);
 }
 
 export function StudentDetailsFields({ data, setData, errors }: Props) {
@@ -91,6 +122,7 @@ export function StudentDetailsFields({ data, setData, errors }: Props) {
                             value={data[field.name]}
                             onChange={(event) => setData(field.name, event.target.value)}
                             required={field.required}
+                            min={field.name === 'student_birthdate' ? getEarliestBirthdate() : undefined}
                             max={field.name === 'student_birthdate' ? getLatestBirthdate() : undefined}
                         />
                     )}

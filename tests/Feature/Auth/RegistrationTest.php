@@ -19,7 +19,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register()
     {
         $response = $this->post('/register', [
-            'name' => 'Test User',
+            'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -29,7 +29,22 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
+            'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
             'role' => 'student',
         ]);
+    }
+
+    public function test_registration_rejects_names_outside_the_allowed_characters(): void
+    {
+        foreach (['John 3rd', 'Anne--Marie', "O''Brien", 'John..Doe', '<script>alert(1)</script>'] as $index => $name) {
+            $this->post('/register', [
+                'name' => $name,
+                'email' => "invalid{$index}@example.com",
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ])->assertSessionHasErrors('name');
+        }
+
+        $this->assertDatabaseCount('users', 0);
     }
 }

@@ -1,5 +1,10 @@
 import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
-import { formatStudentPhoneFields, StudentDetailsFields, type StudentDetailsData } from '@/components/student-details-fields';
+import {
+    confirmStudentBirthdate,
+    formatStudentPhoneFields,
+    StudentDetailsFields,
+    type StudentDetailsData,
+} from '@/components/student-details-fields';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -39,6 +44,8 @@ export default function EditStudent({ user, student, canChangeRole }: { user: Us
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (!confirmStudentBirthdate(data.student_birthdate)) return;
+
         transform((formData) => formatStudentPhoneFields(formData));
         put(route('students.update', user.id));
     }

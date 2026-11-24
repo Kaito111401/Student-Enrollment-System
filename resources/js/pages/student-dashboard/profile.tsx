@@ -1,6 +1,11 @@
 import HeadingSmall from '@/components/heading-small';
 import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
-import { formatStudentPhoneFields, StudentDetailsFields, type StudentDetailsData } from '@/components/student-details-fields';
+import {
+    confirmStudentBirthdate,
+    formatStudentPhoneFields,
+    StudentDetailsFields,
+    type StudentDetailsData,
+} from '@/components/student-details-fields';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -49,6 +54,8 @@ export default function StudentProfile({ student }: Props) {
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
+        if (!confirmStudentBirthdate(data.student_birthdate)) return;
+
         transform((formData) => formatStudentPhoneFields(formData));
         patch(route('student.profile.update'));
     };

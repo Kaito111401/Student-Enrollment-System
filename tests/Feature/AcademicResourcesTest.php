@@ -206,7 +206,7 @@ class AcademicResourcesTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->get('/student/create')->assertNotFound();
-        $this->postJson('/student', [])->assertMethodNotAllowed();
+        $this->postJson('/student', [])->assertNotFound();
     }
 
     public function test_admin_can_view_and_update_student_details(): void
@@ -240,7 +240,7 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors('student_gender');
     }
 
-    public function test_admin_can_create_a_student_profile_for_an_incomplete_user(): void
+    public function test_admin_can_create_a_student_profile_for_an_existing_user(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create([
@@ -275,6 +275,37 @@ class AcademicResourcesTest extends TestCase
             'student_firstname' => 'Alex',
             'student_email' => $user->email,
         ]);
+    }
+
+    public function test_admin_student_profile_names_use_the_allowed_characters(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $student = Student::factory()->create();
+        $user = $student->user;
+
+        $this->patchJson(route('students.update', $user), [
+            'student_firstname' => 'Anne--Marie',
+            'student_middlename' => 'J..',
+            'student_lastname' => 'Rivera2',
+            'student_guardian_name' => 'Jordan <script>',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'student_firstname',
+                'student_middlename',
+                'student_lastname',
+                'student_guardian_name',
+            ]);
+
+        $this->patchJson(route('students.update', $user), [
+            'student_firstname' => 'Anne-Marie',
+            'student_middlename' => 'J.',
+            'student_lastname' => "O'Brien",
+            'student_guardian_name' => 'Ñuñez',
+        ])->assertOk()
+            ->assertJsonPath('student_firstname', 'Anne-Marie')
+            ->assertJsonPath('student_middlename', 'J.')
+            ->assertJsonPath('student_lastname', "O'Brien")
+            ->assertJsonPath('student_guardian_name', 'Ñuñez');
     }
 
     public function test_admin_can_change_a_student_role_and_the_user_is_routed_to_admin_dashboard(): void
@@ -383,7 +414,7 @@ class AcademicResourcesTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $user->id]);
     }
 
-    public function test_students_must_be_at_least_18_years_old(): void
+    public function test_student_birthdate_must_be_between_18_and_100_years_ago(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $student = Student::factory()->create();
@@ -396,6 +427,15 @@ class AcademicResourcesTest extends TestCase
 
         $this->patchJson(route('students.update', $user), [
             'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_birthdate');
+
+        $this->patchJson(route('students.update', $user), [
+            'student_birthdate' => today()->subYears(100)->toDateString(),
+        ])->assertOk();
+
+        $this->patchJson(route('students.update', $user), [
+            'student_birthdate' => today()->subYears(100)->subDay()->toDateString(),
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('student_birthdate');
     }

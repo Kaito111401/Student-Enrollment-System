@@ -64,19 +64,19 @@ class EnrollmentController extends Controller
             'Documents can only be changed while the enrollment is pending.',
         );
 
-        $pdfRules = ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
+        $documentRules = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'];
         $isFirstYear = $currentEnrollment->year_level === '1st Year';
         $validated = $request->validate([
             'document_1' => [
                 'required_without_all:document_2,document_3',
-                ...$pdfRules,
+                ...$documentRules,
             ],
             'document_2' => [
                 'required_without_all:document_1,document_3',
-                ...$pdfRules,
+                ...$documentRules,
             ],
             'document_3' => $isFirstYear
-                ? ['required_without_all:document_1,document_2', ...$pdfRules]
+                ? ['required_without_all:document_1,document_2', ...$documentRules]
                 : ['prohibited'],
         ]);
 
@@ -178,11 +178,11 @@ class EnrollmentController extends Controller
 
         $validated = $request->validate([
             'year_level' => ['required', 'string', 'in:1st Year,2nd Year,3rd Year,4th Year'],
-            'document_1' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
-            'document_2' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
+            'document_1' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
+            'document_2' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
             'document_3' => $request->input('year_level') === '1st Year'
-                ? ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240']
-                : ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
+                ? ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240']
+                : ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
         ]);
 
         $enrollment = $this->studentService->enrollStudentInCourse(

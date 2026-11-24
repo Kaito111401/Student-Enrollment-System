@@ -57,9 +57,6 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                                         >
                                             {enrollment.enrollment_status === 'Cancelled' ? 'Declined' : enrollment.enrollment_status}
                                         </span>
-                                        <Button size="sm" variant="outline" asChild>
-                                            <Link href={route('student.enrollments.show', enrollment.id)}>Check status</Link>
-                                        </Button>
                                         {enrollment.enrollment_status === 'Pending' && (
                                             <Button size="sm" asChild>
                                                 <Link href={route('student.enrollments.show', enrollment.id)}>Manage documents</Link>

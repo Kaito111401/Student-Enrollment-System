@@ -74,7 +74,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                 {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
 
                 <section className="grid gap-6 lg:grid-cols-[minmax(0,0.65fr)_minmax(0,1.35fr)]">
-                    <article className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm">
+                    <article className="bg-card space-y-5 rounded-2xl border p-5 shadow-sm">
                         <div>
                             <h2 className="font-semibold">Request details</h2>
                             <dl className="mt-4 space-y-3">
@@ -108,12 +108,12 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                     <article className="space-y-4">
                         <h2 className="font-semibold">Your uploaded documents</h2>
                         {documents.length === 0 ? (
-                            <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
                                 No documents are available for this enrollment.
                             </p>
                         ) : (
                             documents.map((document) => (
-                                <section key={document.filename} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                                <section key={document.filename} className="bg-card overflow-hidden rounded-2xl border shadow-sm">
                                     <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                                         <p className="text-sm font-medium">{document.label}</p>
                                         {canManageDocuments && (
@@ -145,11 +145,12 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                 </section>
 
                 {canManageDocuments && (
-                    <section className="max-w-3xl space-y-5 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm">
+                    <section className="border-primary/20 bg-card max-w-3xl space-y-5 rounded-2xl border p-5 shadow-sm">
                         <div>
                             <h2 className="font-semibold">{enrollment.review_note ? 'Update requested documents' : 'Manage your documents'}</h2>
                             <p className="text-muted-foreground mt-1 text-sm">
-                                Upload at least one PDF to replace a file. Any document you leave empty will stay unchanged. You can also remove an existing upload above.
+                                Upload at least one PDF or image (JPG, JPEG, PNG) to replace a file. Ensure images are clear and readable. Any
+                                document you leave empty will stay unchanged. You can also remove an existing upload above.
                             </p>
                         </div>
 
@@ -161,7 +162,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                         <Input
                                             id={`replacement_${field}`}
                                             type="file"
-                                            accept=".pdf,application/pdf"
+                                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                             onChange={(event) => setData(field, event.target.files?.[0] ?? null)}
                                         />
                                         {errors[field] && <p className="text-destructive text-sm">{errors[field]}</p>}

@@ -69,7 +69,7 @@ class StudentPortalTest extends TestCase
 
         $this->post(route('student.courses.enroll', $course), [
             'year_level' => '2nd Year',
-            'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+            'document_1' => UploadedFile::fake()->image('document-1.jpg'),
             'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
         ])
             ->assertRedirect(route('student.enrollments.index'));
@@ -87,7 +87,7 @@ class StudentPortalTest extends TestCase
         Storage::disk('local')->assertExists($enrollment->document_2_path);
     }
 
-    public function test_student_enrollment_rejects_non_pdf_documents(): void
+    public function test_student_enrollment_rejects_unsupported_document_image_formats(): void
     {
         $user = User::factory()->create();
         $course = Course::factory()->create();
@@ -97,7 +97,7 @@ class StudentPortalTest extends TestCase
             ->from(route('student.courses.enroll.create', $course))
             ->post(route('student.courses.enroll', $course), [
                 'year_level' => '2nd Year',
-                'document_1' => UploadedFile::fake()->image('document-1.jpg'),
+                'document_1' => UploadedFile::fake()->image('document-1.gif'),
                 'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
             ])
             ->assertSessionHasErrors('document_1');
@@ -154,7 +154,7 @@ class StudentPortalTest extends TestCase
         Storage::disk('local')->assertExists($document2Path);
 
         $this->post(route('student.enrollments.documents.update', $enrollment), [
-            'document_1' => UploadedFile::fake()->createWithContent('replacement.pdf', '%PDF-1.4 replacement'),
+            'document_1' => UploadedFile::fake()->image('replacement.png'),
         ])->assertRedirect(route('student.enrollments.show', $enrollment));
 
         $enrollment->refresh();
@@ -226,9 +226,9 @@ class StudentPortalTest extends TestCase
 
         $payload = [
             'user_id' => $otherUser->id,
-            'student_firstname' => 'Alex',
-            'student_middlename' => 'Taylor',
-            'student_lastname' => 'Rivera',
+            'student_firstname' => 'Anne-Marie',
+            'student_middlename' => 'J.',
+            'student_lastname' => "O'Brien",
             'student_email' => $user->email,
             'student_phone' => '+639897898987',
             'student_address' => '10 Main Street',
@@ -244,7 +244,32 @@ class StudentPortalTest extends TestCase
         $this->patch(route('student.profile.update'), $payload)
             ->assertSessionHasErrors('student_birthdate');
 
+        $payload['student_birthdate'] = today()->subYears(100)->toDateString();
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertRedirect(route('student.profile.edit'));
+
+        $payload['student_birthdate'] = today()->subYears(100)->subDay()->toDateString();
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertSessionHasErrors('student_birthdate');
+
         $payload['student_birthdate'] = '2005-03-15';
+        $payload['student_firstname'] = 'Alex2';
+        $payload['student_middlename'] = 'J..';
+        $payload['student_lastname'] = "O''Brien";
+        $payload['student_guardian_name'] = 'Jordan 2';
+
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertSessionHasErrors([
+                'student_firstname',
+                'student_middlename',
+                'student_lastname',
+                'student_guardian_name',
+            ]);
+
+        $payload['student_firstname'] = 'Anne-Marie';
+        $payload['student_middlename'] = 'J.';
+        $payload['student_lastname'] = "O'Brien";
+        $payload['student_guardian_name'] = 'Jordan Rivera';
 
         $this->patch(route('student.profile.update'), $payload)
             ->assertRedirect(route('student.profile.edit'));
@@ -252,7 +277,7 @@ class StudentPortalTest extends TestCase
         $this->assertDatabaseHas('students', [
             'user_id' => $user->id,
             'student_email' => 'alex.rivera@example.com',
-            'student_firstname' => 'Alex',
+            'student_firstname' => 'Anne-Marie',
         ]);
         $this->assertDatabaseMissing('students', ['user_id' => $otherUser->id]);
 

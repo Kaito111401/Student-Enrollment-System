@@ -28,7 +28,7 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch('/settings/profile', [
-                'name' => 'Test User',
+                'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
                 'email' => 'test@example.com',
             ]);
 
@@ -38,9 +38,24 @@ class ProfileUpdateTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame('Test User', $user->name);
+        $this->assertSame("Anne-Marie D'Angelo Ñuñez Jr.", $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_profile_name_rejects_disallowed_characters(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/settings/profile')
+            ->patch('/settings/profile', [
+                'name' => 'Test--User',
+                'email' => $user->email,
+            ])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame($user->name, $user->fresh()->name);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()

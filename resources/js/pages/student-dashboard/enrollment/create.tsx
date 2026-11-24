@@ -45,11 +45,15 @@ export default function EnrollmentCreate({ course }: Props) {
                     </p>
                 </header>
 
-                <p role="note" className="max-w-2xl rounded-lg border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                    <span className="font-semibold">Please upload PDF files only.</span> Other file types will not be accepted. Maximum size: 10 MB per document.
+                <p
+                    role="note"
+                    className="max-w-2xl rounded-lg border border-amber-300/70 bg-amber-50/70 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+                >
+                    <span className="font-semibold">Please upload PDF files or clear, high-quality images (JPG, JPEG, PNG) only.</span> Make sure
+                    images are readable and not blurry or cropped. Other file types will not be accepted. Maximum size: 10 MB per document.
                 </p>
 
-                <form onSubmit={submit} className="max-w-2xl space-y-6 rounded-2xl border bg-card p-6 shadow-sm">
+                <form onSubmit={submit} className="bg-card max-w-2xl space-y-6 rounded-2xl border p-6 shadow-sm">
                     <div className="space-y-2">
                         <Label htmlFor="year_level">Year Level</Label>
                         <select
@@ -59,7 +63,9 @@ export default function EnrollmentCreate({ course }: Props) {
                             required
                             className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
                         >
-                            <option value="" disabled>Select year level</option>
+                            <option value="" disabled>
+                                Select year level
+                            </option>
                             <option value="1st Year">1st Year</option>
                             <option value="2nd Year">2nd Year</option>
                             <option value="3rd Year">3rd Year</option>
@@ -78,7 +84,7 @@ export default function EnrollmentCreate({ course }: Props) {
                                     <Input
                                         id="document_1"
                                         type="file"
-                                        accept=".pdf,application/pdf"
+                                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                         onChange={(event) => setData('document_1', event.target.files?.[0] ?? null)}
                                         required
                                     />
@@ -87,13 +93,11 @@ export default function EnrollmentCreate({ course }: Props) {
                             )}
 
                             <div className="space-y-2">
-                                <Label htmlFor={isFirstYear ? 'document_2' : 'document_1'}>
-                                    {isFirstYear ? 'Birth Certificate' : 'Document 1'}
-                                </Label>
+                                <Label htmlFor={isFirstYear ? 'document_2' : 'document_1'}>{isFirstYear ? 'Birth Certificate' : 'Document 1'}</Label>
                                 <Input
                                     id={isFirstYear ? 'document_2' : 'document_1'}
                                     type="file"
-                                    accept=".pdf,application/pdf"
+                                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                     onChange={(event) =>
                                         isFirstYear
                                             ? setData('document_2', event.target.files?.[0] ?? null)
@@ -111,7 +115,7 @@ export default function EnrollmentCreate({ course }: Props) {
                                     <Input
                                         id="document_3"
                                         type="file"
-                                        accept=".pdf,application/pdf"
+                                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                         onChange={(event) => setData('document_3', event.target.files?.[0] ?? null)}
                                         required
                                     />
@@ -123,7 +127,7 @@ export default function EnrollmentCreate({ course }: Props) {
                                     <Input
                                         id="document_2"
                                         type="file"
-                                        accept=".pdf,application/pdf"
+                                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                         onChange={(event) => setData('document_2', event.target.files?.[0] ?? null)}
                                         required
                                     />
