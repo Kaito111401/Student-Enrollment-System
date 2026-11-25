@@ -24,15 +24,24 @@ class StudentFactory extends Factory
             'student_lastname' => fake()->lastName(),
             'student_middlename' => fake()->optional()->firstName(),
             'student_email' => fake()->unique()->safeEmail(),
-            'student_phone' => fake()->phoneNumber(),
+            'student_phone' => $this->phoneNumber(),
             'student_address' => fake()->address(),
             'student_gender' => fake()->randomElement(['Female', 'Male', 'Other']),
             'student_birthdate' => fake()->dateTimeBetween('-30 years', '-18 years')->format('Y-m-d'),
             'student_nationality' => fake()->country(),
             'student_religion' => fake()->optional()->word(),
             'student_guardian_name' => fake()->name(),
-            'student_guardian_phone' => fake()->phoneNumber(),
+            'student_guardian_phone' => $this->phoneNumber(),
             'student_guardian_address' => fake()->address(),
         ];
+    }
+
+    private function phoneNumber(): string
+    {
+        do {
+            $phoneNumber = '+63'.fake()->numerify('9#########');
+        } while (preg_match('/(.)\1{5}/', substr($phoneNumber, 3)) === 1);
+
+        return $phoneNumber;
     }
 }

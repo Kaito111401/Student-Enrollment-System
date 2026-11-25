@@ -28,8 +28,6 @@ return new class extends Migration
             $table->string('student_guardian_name');
             $table->string('student_guardian_phone', 13)->nullable();
             $table->string('student_guardian_address');
-            $table->string('student_program')->nullable();
-            $table->string('student_year')->nullable();
             $table->timestamps();
         });
     }

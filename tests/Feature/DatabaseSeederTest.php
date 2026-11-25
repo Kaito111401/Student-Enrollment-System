@@ -18,6 +18,8 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertNotNull($student->user);
         $this->assertNotEmpty($student->student_email);
+        $this->assertMatchesRegularExpression('/^\+639[0-9]{9}$/', $student->student_phone);
+        $this->assertMatchesRegularExpression('/^\+639[0-9]{9}$/', $student->student_guardian_phone);
         $this->assertNotEmpty($course->course_code);
         $this->assertGreaterThan(0, $course->units);
     }
@@ -26,8 +28,8 @@ class DatabaseSeederTest extends TestCase
     {
         $this->seed();
 
-        $this->assertDatabaseCount('students', 10);
-        $this->assertDatabaseCount('courses', 10);
-        $this->assertDatabaseCount('users', 10);
+        $this->assertDatabaseCount('students', 5);
+        $this->assertDatabaseCount('courses', 5);
+        $this->assertDatabaseCount('users', 5);
     }
 }
