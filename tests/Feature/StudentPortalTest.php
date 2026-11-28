@@ -212,7 +212,7 @@ class StudentPortalTest extends TestCase
     {
         $user = User::factory()->create([
             'name' => 'Alex Taylor Rivera',
-            'email' => 'alex.rivera@example.com',
+            'email' => 'alex.rivera@gmail.com',
         ]);
         $otherUser = User::factory()->create();
         $this->actingAs($user);
@@ -221,8 +221,9 @@ class StudentPortalTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('student-dashboard/profile')
                 ->where('student', null)
+                ->where('countries.PH', 'Philippines')
                 ->where('auth.user.name', 'Alex Taylor Rivera')
-                ->where('auth.user.email', 'alex.rivera@example.com'));
+                ->where('auth.user.email', 'alex.rivera@gmail.com'));
 
         $payload = [
             'user_id' => $otherUser->id,
@@ -234,8 +235,10 @@ class StudentPortalTest extends TestCase
             'student_address' => '10 Main Street',
             'student_gender' => 'Female',
             'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
-            'student_nationality' => 'Filipino',
-            'student_religion' => 'Christian',
+            'student_place_of_birth' => 'Manila, Philippines',
+            'student_nationality' => 'PH',
+            'student_second_nationality' => 'US',
+            'student_religion' => 'Christianity',
             'student_guardian_name' => 'Jordan Rivera',
             'student_guardian_phone' => '+639123456789',
             'student_guardian_address' => '10 Main Street',
@@ -276,8 +279,12 @@ class StudentPortalTest extends TestCase
 
         $this->assertDatabaseHas('students', [
             'user_id' => $user->id,
-            'student_email' => 'alex.rivera@example.com',
+            'student_email' => 'alex.rivera@gmail.com',
             'student_firstname' => 'Anne-Marie',
+            'student_place_of_birth' => 'Manila, Philippines',
+            'student_nationality' => 'PH',
+            'student_second_nationality' => 'US',
+            'student_religion' => 'Christianity',
         ]);
         $this->assertDatabaseMissing('students', ['user_id' => $otherUser->id]);
 

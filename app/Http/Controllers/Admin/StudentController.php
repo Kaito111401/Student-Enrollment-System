@@ -44,6 +44,8 @@ class StudentController extends Controller
             'user' => $user,
             'student' => $user->load('student')->student,
             'canChangeRole' => ! $request->user()->is($user),
+            'countries' => config('student_profile.countries'),
+            'religions' => config('student_profile.religions'),
         ]);
     }
 

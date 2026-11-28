@@ -13,7 +13,19 @@ import type { Student } from '@/types/models';
 import { Head, Link, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-export default function EditStudent({ user, student, canChangeRole }: { user: User; student: Student | null; canChangeRole: boolean }) {
+export default function EditStudent({
+    user,
+    student,
+    canChangeRole,
+    countries,
+    religions,
+}: {
+    user: User;
+    student: Student | null;
+    canChangeRole: boolean;
+    countries: Record<string, string>;
+    religions: string[];
+}) {
     const registeredNameParts = user.name.trim().split(/\s+/).filter(Boolean);
     const registeredFirstName = registeredNameParts[0] ?? '';
     const registeredMiddleName = registeredNameParts.length > 2 ? registeredNameParts.slice(1, -1).join(' ') : '';
@@ -34,7 +46,9 @@ export default function EditStudent({ user, student, canChangeRole }: { user: Us
         student_address: student?.student_address ?? '',
         student_gender: student?.student_gender ?? '',
         student_birthdate: student?.student_birthdate ?? '',
+        student_place_of_birth: student?.student_place_of_birth ?? '',
         student_nationality: student?.student_nationality ?? '',
+        student_second_nationality: student?.student_second_nationality ?? '',
         student_religion: student?.student_religion ?? '',
         student_guardian_name: student?.student_guardian_name ?? '',
         student_guardian_phone: getPhilippinePhoneDigits(student?.student_guardian_phone),
@@ -100,7 +114,13 @@ export default function EditStudent({ user, student, canChangeRole }: { user: Us
                             <h2 className="font-semibold">Student profile</h2>
                             <p className="text-muted-foreground mt-1 text-sm">Update the student and guardian details.</p>
                         </div>
-                        <StudentDetailsFields data={data} setData={(field, value) => setData(field, value)} errors={profileErrors} />
+                        <StudentDetailsFields
+                            data={data}
+                            setData={(field, value) => setData(field, value)}
+                            errors={profileErrors}
+                            countries={countries}
+                            religions={religions}
+                        />
                         <div className="flex justify-end gap-3">
                             <Button type="button" variant="outline" asChild>
                                 <Link href={route('students.index')}>Cancel</Link>

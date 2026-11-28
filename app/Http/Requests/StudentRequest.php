@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\ValidPersonName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,9 @@ class StudentRequest extends FormRequest
         'student_phone',
         'student_address',
         'student_gender',
+        'student_place_of_birth',
         'student_nationality',
+        'student_second_nationality',
         'student_religion',
         'student_guardian_phone',
         'student_guardian_address',
@@ -61,7 +64,10 @@ class StudentRequest extends FormRequest
         $latestBirthdate = today()->subYears(18)->toDateString();
         $earliestBirthdate = today()->subYears(100)->toDateString();
         $user = $this->route('user');
-        $studentId = $user instanceof User ? $user->student?->id : null;
+        $student = $user instanceof User ? $user->student : null;
+        $studentId = $student?->id;
+        $primaryNationality = $this->input('student_nationality', $student?->student_nationality);
+        $countryCodes = array_keys(config('student_profile.countries'));
 
         return [
             'student_firstname' => [$required, 'string', 'max:16', new ValidPersonName],
@@ -69,11 +75,12 @@ class StudentRequest extends FormRequest
             'student_lastname' => [$required, 'string', 'max:16', new ValidPersonName],
             'student_email' => [
                 $required,
-                'email',
+                'email:rfc',
+                new AllowedEmailDomain,
                 'max:50',
                 Rule::unique('students', 'student_email')->ignore($studentId),
             ],
-            'student_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
+            'student_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+639(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{9}$/'],
             'student_address' => [$required, 'string', 'max:255'],
             'student_gender' => [$required, 'string', Rule::in(['Male', 'Female'])],
             'student_birthdate' => [
@@ -82,10 +89,18 @@ class StudentRequest extends FormRequest
                 'before_or_equal:'.$latestBirthdate,
                 'after_or_equal:'.$earliestBirthdate,
             ],
-            'student_nationality' => [$required, 'string', 'max:16'],
-            'student_religion' => ['nullable', 'string', 'max:16'],
+            'student_place_of_birth' => [$required, 'string', 'max:255'],
+            'student_nationality' => [$required, 'string', Rule::in($countryCodes)],
+            'student_second_nationality' => [
+                'nullable',
+                'string',
+                'size:2',
+                Rule::in($countryCodes),
+                Rule::notIn([$primaryNationality]),
+            ],
+            'student_religion' => ['nullable', 'string', Rule::in(config('student_profile.religions'))],
             'student_guardian_name' => [$required, 'string', 'max:32', new ValidPersonName],
-            'student_guardian_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/'],
+            'student_guardian_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+639(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{9}$/'],
             'student_guardian_address' => [$required, 'string', 'max:255'],
         ];
     }

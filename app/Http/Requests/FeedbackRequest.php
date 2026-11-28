@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\AllowedEmailDomain;
 use Illuminate\Foundation\Http\FormRequest;
 
 class FeedbackRequest extends FormRequest
@@ -30,7 +31,7 @@ class FeedbackRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'email:rfc', new AllowedEmailDomain, 'max:255'],
             'rating' => ['required', 'integer', 'between:1,5'],
             'comments' => ['required', 'string', 'max:5000'],
         ];

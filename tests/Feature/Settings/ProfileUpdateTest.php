@@ -29,7 +29,7 @@ class ProfileUpdateTest extends TestCase
             ->actingAs($user)
             ->patch('/settings/profile', [
                 'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
-                'email' => 'test@example.com',
+                'email' => 'test@gmail.com',
             ]);
 
         $response
@@ -39,7 +39,7 @@ class ProfileUpdateTest extends TestCase
         $user->refresh();
 
         $this->assertSame("Anne-Marie D'Angelo Ñuñez Jr.", $user->name);
-        $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('test@gmail.com', $user->email);
         $this->assertNull($user->email_verified_at);
     }
 
@@ -56,6 +56,21 @@ class ProfileUpdateTest extends TestCase
             ->assertSessionHasErrors('name');
 
         $this->assertSame($user->name, $user->fresh()->name);
+    }
+
+    public function test_profile_rejects_unapproved_email_domains(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (['student@kaito.com', 'student@example.com'] as $email) {
+            $this->actingAs($user)
+                ->from('/settings/profile')
+                ->patch('/settings/profile', [
+                    'name' => $user->name,
+                    'email' => $email,
+                ])
+                ->assertSessionHasErrors('email');
+        }
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()

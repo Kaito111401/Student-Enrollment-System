@@ -33,7 +33,13 @@ export function PhilippinePhoneInput({
     error?: string;
 }) {
     const [touched, setTouched] = useState(false);
-    const validationError = error || (touched && value.length > 0 && value.length !== 10 ? 'Enter all 10 digits.' : undefined);
+    const validationError =
+        error ||
+        (touched && value.length > 0 && !value.startsWith('9')
+            ? 'Phone number must start with 9.'
+            : touched && value.length > 0 && value.length !== 10
+              ? 'Enter all 10 digits.'
+              : undefined);
 
     return (
         <div className="space-y-2">
@@ -49,8 +55,8 @@ export function PhilippinePhoneInput({
                     type="tel"
                     inputMode="numeric"
                     maxLength={10}
-                    pattern="[0-9]{10}"
-                    title="Enter exactly 10 digits."
+                    pattern="9[0-9]{9}"
+                    title="Enter 10 digits starting with 9."
                     value={value}
                     onChange={(event) => onChange(getPhilippinePhoneDigits(event.target.value))}
                     onBlur={() => setTouched(true)}

@@ -245,14 +245,15 @@ class AcademicResourcesTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $user = User::factory()->create([
             'name' => 'Alex Rivera',
-            'email' => 'alex.rivera@example.com',
+            'email' => 'alex.rivera@gmail.com',
         ]);
 
         $this->get(route('students.edit', $user))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/student/edit')
                 ->where('user.id', $user->id)
-                ->where('student', null));
+                ->where('student', null)
+                ->where('countries.PH', 'Philippines'));
 
         $this->put(route('students.update', $user), [
             'student_firstname' => 'Alex',
@@ -263,7 +264,9 @@ class AcademicResourcesTest extends TestCase
             'student_address' => '10 Main Street',
             'student_gender' => 'Female',
             'student_birthdate' => '2005-03-15',
-            'student_nationality' => 'Filipino',
+            'student_place_of_birth' => 'Manila, Philippines',
+            'student_nationality' => 'PH',
+            'student_second_nationality' => 'US',
             'student_religion' => null,
             'student_guardian_name' => 'Jordan Rivera',
             'student_guardian_phone' => null,
@@ -274,6 +277,9 @@ class AcademicResourcesTest extends TestCase
             'user_id' => $user->id,
             'student_firstname' => 'Alex',
             'student_email' => $user->email,
+            'student_place_of_birth' => 'Manila, Philippines',
+            'student_nationality' => 'PH',
+            'student_second_nationality' => 'US',
         ]);
     }
 
@@ -316,7 +322,7 @@ class AcademicResourcesTest extends TestCase
             'student_lastname' => 'Rivera',
             'student_email' => 'alex.rivera@example.com',
             'student_gender' => 'Female',
-            'student_nationality' => 'Filipino',
+            'student_nationality' => 'PH',
             'student_guardian_name' => 'Jordan Rivera',
             'student_phone' => null,
             'student_guardian_phone' => null,
@@ -440,7 +446,7 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors('student_birthdate');
     }
 
-    public function test_student_phone_fields_require_ten_digits_after_philippine_country_code(): void
+    public function test_student_phone_fields_require_ten_digits_starting_with_nine(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $student = Student::factory()->create();
@@ -460,6 +466,12 @@ class AcademicResourcesTest extends TestCase
             ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
 
         $this->patchJson(route('students.update', $user), [
+            'student_phone' => '+638123456789',
+            'student_guardian_phone' => '+638123456789',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
+
+        $this->patchJson(route('students.update', $user), [
             'student_phone' => '+6398978989871',
             'student_guardian_phone' => '+6398978989871',
         ])->assertUnprocessable()
@@ -474,9 +486,43 @@ class AcademicResourcesTest extends TestCase
         $this->patchJson(route('students.update', $user), [
             'student_phone' => '+630000012345',
             'student_guardian_phone' => '+630000012345',
-        ])->assertOk()
-            ->assertJsonPath('student_phone', '+630000012345')
-            ->assertJsonPath('student_guardian_phone', '+630000012345');
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['student_phone', 'student_guardian_phone']);
+    }
+
+    public function test_student_email_requires_an_allowed_email_provider(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $user = Student::factory()->create()->user;
+
+        foreach (['student@kaito.com', 'student@example.com'] as $email) {
+            $this->patchJson(route('students.update', $user), [
+                'student_email' => $email,
+            ])->assertUnprocessable()
+                ->assertJsonValidationErrors('student_email');
+        }
+    }
+
+    public function test_student_demographic_fields_validate_country_codes_and_religion_options(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $user = Student::factory()->create()->user;
+
+        $this->patchJson(route('students.update', $user), [
+            'student_nationality' => 'Filipino',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_nationality');
+
+        $this->patchJson(route('students.update', $user), [
+            'student_nationality' => 'PH',
+            'student_second_nationality' => 'PH',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_second_nationality');
+
+        $this->patchJson(route('students.update', $user), [
+            'student_religion' => 'Made up religion',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('student_religion');
     }
 
     public function test_enrollment_resource_validates_relations_and_supports_updates(): void

@@ -31,9 +31,11 @@ function getNameParts(fullName: string) {
 
 type Props = {
     student: Student | null;
+    countries: Record<string, string>;
+    religions: string[];
 };
 
-export default function StudentProfile({ student }: Props) {
+export default function StudentProfile({ student, countries, religions }: Props) {
     const { auth, flash } = usePage<SharedData>().props;
     const registeredName = getNameParts(auth.user.name);
     const { data, setData, transform, patch, errors, processing } = useForm<StudentDetailsData>({
@@ -45,7 +47,9 @@ export default function StudentProfile({ student }: Props) {
         student_address: student?.student_address ?? '',
         student_gender: student?.student_gender ?? '',
         student_birthdate: student?.student_birthdate ?? '',
+        student_place_of_birth: student?.student_place_of_birth ?? '',
         student_nationality: student?.student_nationality ?? '',
+        student_second_nationality: student?.student_second_nationality ?? '',
         student_religion: student?.student_religion ?? '',
         student_guardian_name: student?.student_guardian_name ?? '',
         student_guardian_phone: getPhilippinePhoneDigits(student?.student_guardian_phone),
@@ -72,7 +76,13 @@ export default function StudentProfile({ student }: Props) {
                     {flash.error && <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{flash.error}</p>}
 
                     <form onSubmit={submit} className="space-y-5">
-                        <StudentDetailsFields data={data} setData={(field, value) => setData(field, value)} errors={errors} />
+                        <StudentDetailsFields
+                            data={data}
+                            setData={(field, value) => setData(field, value)}
+                            errors={errors}
+                            countries={countries}
+                            religions={religions}
+                        />
 
                         <Button disabled={processing}>{student ? 'Save changes' : 'Create student profile'}</Button>
                     </form>

@@ -18,6 +18,8 @@ class StudentFactory extends Factory
      */
     public function definition(): array
     {
+        $nationality = fake()->randomElement(array_keys(config('student_profile.countries')));
+
         return [
             'user_id' => User::factory(),
             'student_firstname' => fake()->firstName(),
@@ -28,8 +30,10 @@ class StudentFactory extends Factory
             'student_address' => fake()->address(),
             'student_gender' => fake()->randomElement(['Female', 'Male', 'Other']),
             'student_birthdate' => fake()->dateTimeBetween('-30 years', '-18 years')->format('Y-m-d'),
-            'student_nationality' => fake()->country(),
-            'student_religion' => fake()->optional()->word(),
+            'student_place_of_birth' => fake()->city(),
+            'student_nationality' => $nationality,
+            'student_second_nationality' => null,
+            'student_religion' => fake()->optional()->randomElement(config('student_profile.religions')),
             'student_guardian_name' => fake()->name(),
             'student_guardian_phone' => $this->phoneNumber(),
             'student_guardian_address' => fake()->address(),

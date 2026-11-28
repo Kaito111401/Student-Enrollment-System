@@ -23,6 +23,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Enrollment Details', href: '#' },
 ];
 
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
 export default function EnrollmentShow({ enrollment, documents }: Props) {
     const { flash } = usePage<SharedData>().props;
     const student = enrollment.student;
@@ -32,7 +34,9 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
         ['Phone', student?.student_phone],
         ['Gender', student?.student_gender],
         ['Birthdate', student?.student_birthdate],
-        ['Nationality', student?.student_nationality],
+        ['Place of Birth', student?.student_place_of_birth],
+        ['Nationality', student?.student_nationality ? countryNames.of(student.student_nationality) : undefined],
+        ['Second Nationality', student?.student_second_nationality ? countryNames.of(student.student_second_nationality) : undefined],
         ['Religion', student?.student_religion],
         ['Address', student?.student_address],
         ['Guardian', student?.student_guardian_name],
@@ -60,7 +64,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                 {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
 
                 <section className="grid gap-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]">
-                    <article className="rounded-2xl border bg-card p-5 shadow-sm">
+                    <article className="bg-card rounded-2xl border p-5 shadow-sm">
                         <h2 className="font-semibold">Student Profile</h2>
                         <dl className="mt-4 space-y-3">
                             {profile.map(([label, value]) => (
@@ -71,7 +75,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                             ))}
                         </dl>
 
-                        <div className="mt-5 grid gap-3 rounded-xl bg-muted/50 p-4 sm:grid-cols-2">
+                        <div className="bg-muted/50 mt-5 grid gap-3 rounded-xl p-4 sm:grid-cols-2">
                             <div>
                                 <p className="text-muted-foreground text-xs">Year Level</p>
                                 <p className="mt-1 text-sm font-medium">{enrollment.year_level || '-'}</p>
@@ -92,26 +96,24 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                     <article className="space-y-5">
                         <h2 className="font-semibold">Uploaded Documents</h2>
                         {documents.length === 0 ? (
-                            <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
                                 No documents were uploaded.
                             </p>
                         ) : (
                             documents.map((document) => (
-                                <section key={document.filename} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                                <section key={document.filename} className="bg-card overflow-hidden rounded-2xl border shadow-sm">
                                     <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                                         <div>
                                             <p className="font-medium">{document.label}</p>
                                             <p className="text-muted-foreground text-xs">{document.filename}</p>
                                         </div>
                                         <Button size="sm" variant="outline" asChild>
-                                            <a href={document.url} target="_blank" rel="noreferrer">Open document</a>
+                                            <a href={document.url} target="_blank" rel="noreferrer">
+                                                Open document
+                                            </a>
                                         </Button>
                                     </div>
-                                    <iframe
-                                        src={document.url}
-                                        title={document.label}
-                                        className="h-[520px] w-full border-0 bg-white"
-                                    />
+                                    <iframe src={document.url} title={document.label} className="h-[520px] w-full border-0 bg-white" />
                                 </section>
                             ))
                         )}
@@ -156,7 +158,7 @@ function EnrollmentReviewActions({ enrollment }: { enrollment: Enrollment }) {
     }
 
     return (
-        <section className="max-w-3xl space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
+        <section className="bg-card max-w-3xl space-y-4 rounded-2xl border p-5 shadow-sm">
             <div>
                 <h2 className="font-semibold">Enrollment review</h2>
                 <p className="text-muted-foreground mt-1 text-sm">

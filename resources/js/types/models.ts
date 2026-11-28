@@ -20,7 +20,9 @@ export interface Student {
     student_address: string;
     student_gender: string;
     student_birthdate: string;
+    student_place_of_birth: string | null;
     student_nationality: string;
+    student_second_nationality: string | null;
     student_religion: string | null;
     student_guardian_name: string;
     student_guardian_phone: string | null;

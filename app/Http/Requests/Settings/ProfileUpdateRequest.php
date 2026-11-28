@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\User;
+use App\Rules\AllowedEmailDomain;
 use App\Rules\ValidPersonName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,17 +25,22 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $emailRules = [
+            'required',
+            'string',
+            'lowercase',
+            'email:rfc',
+            'max:255',
+            Rule::unique(User::class)->ignore($this->user()->id),
+        ];
+
+        if ($this->input('email') !== $this->user()->email) {
+            $emailRules[] = new AllowedEmailDomain;
+        }
+
         return [
             'name' => ['required', 'string', 'max:255', new ValidPersonName],
-
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
+            'email' => $emailRules,
         ];
     }
 }

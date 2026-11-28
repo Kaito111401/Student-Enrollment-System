@@ -18,7 +18,9 @@ class StudentService
         'student_phone',
         'student_address',
         'student_gender',
+        'student_place_of_birth',
         'student_nationality',
+        'student_second_nationality',
         'student_religion',
         'student_guardian_name',
         'student_guardian_phone',
@@ -103,8 +105,8 @@ class StudentService
             return;
         }
 
-        if (! preg_match('/^\+63(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{10}$/', $phone)) {
-            throw new \InvalidArgumentException('Phone numbers must start with +63 and contain 10 digits.');
+        if (! preg_match('/^\+639(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{9}$/', $phone)) {
+            throw new \InvalidArgumentException('Phone numbers must start with +639 and contain 9 more digits.');
         }
     }
 

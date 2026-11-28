@@ -15,7 +15,7 @@ class StudentFeedbackTest extends TestCase
     {
         $user = User::factory()->create([
             'name' => 'Taylor Rivera',
-            'email' => 'taylor@example.com',
+            'email' => 'taylor@gmail.com',
         ]);
 
         $this->actingAs($user)
@@ -23,7 +23,7 @@ class StudentFeedbackTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('student-dashboard/feedback')
                 ->where('fullName', 'Taylor Rivera')
-                ->where('email', 'taylor@example.com'));
+                ->where('email', 'taylor@gmail.com'));
     }
 
     public function test_student_can_submit_feedback_and_the_submission_is_associated_with_their_account(): void
@@ -33,7 +33,7 @@ class StudentFeedbackTest extends TestCase
         $this->actingAs($user)
             ->post(route('student.feedback.store'), [
                 'full_name' => ' Taylor Rivera ',
-                'email' => 'taylor@example.com',
+                'email' => 'taylor@gmail.com',
                 'rating' => 5,
                 'comments' => ' The course portal is easy to use. ',
             ])
@@ -45,7 +45,7 @@ class StudentFeedbackTest extends TestCase
             'id' => $feedback->id,
             'user_id' => $user->id,
             'full_name' => 'Taylor Rivera',
-            'email' => 'taylor@example.com',
+            'email' => 'taylor@gmail.com',
             'rating' => 5,
             'comments' => 'The course portal is easy to use.',
         ]);
@@ -72,7 +72,7 @@ class StudentFeedbackTest extends TestCase
                 'rating' => 6,
                 'comments' => 'Needs improvement.',
             ])
-            ->assertSessionHasErrors('rating');
+            ->assertSessionHasErrors(['email', 'rating']);
 
         $this->assertDatabaseCount('student_feedbacks', 0);
     }

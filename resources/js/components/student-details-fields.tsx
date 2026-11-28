@@ -1,6 +1,7 @@
 import { formatPhilippinePhoneNumber, PhilippinePhoneInput } from '@/components/philippine-phone-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useMemo } from 'react';
 
 export type StudentDetailsData = {
     student_firstname: string;
@@ -11,7 +12,9 @@ export type StudentDetailsData = {
     student_address: string;
     student_gender: string;
     student_birthdate: string;
+    student_place_of_birth: string;
     student_nationality: string;
+    student_second_nationality: string;
     student_religion: string;
     student_guardian_name: string;
     student_guardian_phone: string;
@@ -22,12 +25,15 @@ type Props = {
     data: StudentDetailsData;
     setData: (field: keyof StudentDetailsData, value: string) => void;
     errors: Record<string, string>;
+    countries: Record<string, string>;
+    religions: string[];
 };
 
 const fields: Array<{
     name: keyof StudentDetailsData;
     label: string;
     type?: string;
+    placeholder?: string;
     required?: boolean;
 }> = [
     { name: 'student_firstname', label: 'First name', required: true },
@@ -38,7 +44,9 @@ const fields: Array<{
     { name: 'student_address', label: 'Address', required: true },
     { name: 'student_gender', label: 'Gender', required: true },
     { name: 'student_birthdate', label: 'Birthdate', type: 'date', required: true },
+    { name: 'student_place_of_birth', label: 'Place of birth', placeholder: 'City, province, country', required: true },
     { name: 'student_nationality', label: 'Nationality', required: true },
+    { name: 'student_second_nationality', label: 'Second nationality' },
     { name: 'student_religion', label: 'Religion' },
     { name: 'student_guardian_name', label: 'Guardian name', required: true },
     { name: 'student_guardian_phone', label: 'Guardian phone' },
@@ -87,7 +95,9 @@ export function confirmStudentBirthdate(birthdate: string): boolean {
     return age < 65 || window.confirm(`The birthdate you entered indicates an age of ${age} years. Is this correct?`);
 }
 
-export function StudentDetailsFields({ data, setData, errors }: Props) {
+export function StudentDetailsFields({ data, setData, errors, countries, religions }: Props) {
+    const countryOptions = useMemo(() => Object.entries(countries).sort(([, first], [, second]) => first.localeCompare(second)), [countries]);
+
     return (
         <div className="grid gap-5 sm:grid-cols-2">
             {fields.map((field) => (
@@ -115,6 +125,36 @@ export function StudentDetailsFields({ data, setData, errors }: Props) {
                                 </option>
                             ))}
                         </select>
+                    ) : field.name === 'student_nationality' || field.name === 'student_second_nationality' ? (
+                        <select
+                            id={field.name}
+                            value={data[field.name]}
+                            onChange={(event) => setData(field.name, event.target.value)}
+                            required={field.required}
+                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                        >
+                            <option value="">{field.name === 'student_nationality' ? 'Select a nationality' : 'No second nationality'}</option>
+                            {countryOptions.map(([code, name]) => (
+                                <option key={code} value={code}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    ) : field.name === 'student_religion' ? (
+                        <select
+                            id={field.name}
+                            value={data.student_religion}
+                            onChange={(event) => setData('student_religion', event.target.value)}
+                            required={field.required}
+                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                        >
+                            <option value="">Select a religion</option>
+                            {religions.map((religion) => (
+                                <option key={religion} value={religion}>
+                                    {religion}
+                                </option>
+                            ))}
+                        </select>
                     ) : (
                         <Input
                             id={field.name}
@@ -122,6 +162,8 @@ export function StudentDetailsFields({ data, setData, errors }: Props) {
                             value={data[field.name]}
                             onChange={(event) => setData(field.name, event.target.value)}
                             required={field.required}
+                            placeholder={field.placeholder}
+                            maxLength={field.name === 'student_place_of_birth' ? 255 : undefined}
                             min={field.name === 'student_birthdate' ? getEarliestBirthdate() : undefined}
                             max={field.name === 'student_birthdate' ? getLatestBirthdate() : undefined}
                         />

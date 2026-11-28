@@ -20,7 +20,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
-            'email' => 'test@example.com',
+            'email' => 'test@gmail.com',
             'password' => 'password',
             'password_confirmation' => 'password',
         ]);
@@ -28,7 +28,7 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
         $this->assertDatabaseHas('users', [
-            'email' => 'test@example.com',
+            'email' => 'test@gmail.com',
             'name' => "Anne-Marie D'Angelo Ñuñez Jr.",
             'role' => 'student',
         ]);
@@ -43,6 +43,20 @@ class RegistrationTest extends TestCase
                 'password' => 'password',
                 'password_confirmation' => 'password',
             ])->assertSessionHasErrors('name');
+        }
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_registration_rejects_unapproved_email_domains(): void
+    {
+        foreach (['student@kaito.com', 'student@example.com'] as $email) {
+            $this->post('/register', [
+                'name' => 'Taylor Rivera',
+                'email' => $email,
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ])->assertSessionHasErrors('email');
         }
 
         $this->assertDatabaseCount('users', 0);
