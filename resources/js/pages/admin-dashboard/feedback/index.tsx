@@ -1,8 +1,9 @@
 import { PaginationControls } from '@/components/pagination-controls';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import type { PaginatedData } from '@/types/models';
-import { Head } from '@inertiajs/react';
-import { Star } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { Star, Trash2 } from 'lucide-react';
 
 type FeedbackEntry = {
     id: number;
@@ -17,6 +18,14 @@ type Props = {
 };
 
 export default function FeedbackIndex({ feedbacks }: Props) {
+    function deleteFeedback(feedback: FeedbackEntry) {
+        if (!window.confirm(`Delete feedback from ${feedback.full_name}? This cannot be undone.`)) {
+            return;
+        }
+
+        router.delete(route('feedback.destroy', feedback.id));
+    }
+
     return (
         <AppLayout>
             <Head title="Student Feedback" />
@@ -36,15 +45,27 @@ export default function FeedbackIndex({ feedbacks }: Props) {
                                         <h2 className="font-semibold">{feedback.full_name}</h2>
                                         <p className="text-muted-foreground mt-1 text-sm break-all">{feedback.email}</p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-1" role="img" aria-label={`${feedback.rating} out of 5 stars`}>
-                                        {Array.from({ length: 5 }, (_, index) => (
-                                            <Star
-                                                key={index}
-                                                className={`size-5 ${index < feedback.rating ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'}`}
-                                                aria-hidden="true"
-                                            />
-                                        ))}
-                                        <span className="text-muted-foreground ml-2 text-sm">{feedback.rating}/5</span>
+                                    <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                                        <div className="flex shrink-0 items-center gap-1" role="img" aria-label={`${feedback.rating} out of 5 stars`}>
+                                            {Array.from({ length: 5 }, (_, index) => (
+                                                <Star
+                                                    key={index}
+                                                    className={`size-5 ${index < feedback.rating ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'}`}
+                                                    aria-hidden="true"
+                                                />
+                                            ))}
+                                            <span className="text-muted-foreground ml-2 text-sm">{feedback.rating}/5</span>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="sm"
+                                            aria-label={`Delete feedback from ${feedback.full_name}`}
+                                            onClick={() => deleteFeedback(feedback)}
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                            Delete
+                                        </Button>
                                     </div>
                                 </div>
 

@@ -66,11 +66,11 @@ export default function StudentProfile({ student, countries, religions }: Props)
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Student Details" />
+            <Head title="User Profile" />
 
             <SettingsLayout>
                 <div className="space-y-6">
-                    <HeadingSmall title="Student details" description="Complete or update the information associated with your student record." />
+                    <HeadingSmall title="Profile Details" description="Complete or update the information associated with your record to start enrolling in courses." />
 
                     {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
                     {flash.error && <p className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">{flash.error}</p>}

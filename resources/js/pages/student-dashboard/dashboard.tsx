@@ -60,7 +60,7 @@ export default function StudentDashboard({ studentName, hasStudentProfile, curre
                         href={route('student.profile.edit')}
                         className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted"
                     >
-                        {hasStudentProfile ? 'Edit student profile' : 'Set up your account'}
+                        {hasStudentProfile ? 'Edit your Profile' : 'Set up your account'}
                         <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
                 </header>

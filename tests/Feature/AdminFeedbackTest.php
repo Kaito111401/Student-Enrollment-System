@@ -52,4 +52,41 @@ class AdminFeedbackTest extends TestCase
             ->get(route('feedback.index'))
             ->assertForbidden();
     }
+
+    public function test_admin_can_delete_student_feedback(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $feedback = Feedback::create([
+            'user_id' => User::factory()->create()->id,
+            'full_name' => 'Jordan Lee',
+            'email' => 'jordan@example.com',
+            'rating' => 3,
+            'comments' => 'The enrollment process could be clearer.',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('feedback.destroy', $feedback))
+            ->assertRedirect(route('feedback.index'))
+            ->assertSessionHas('success', 'Feedback deleted successfully.');
+
+        $this->assertDatabaseMissing('student_feedbacks', ['id' => $feedback->id]);
+    }
+
+    public function test_students_cannot_delete_student_feedback(): void
+    {
+        $student = User::factory()->create();
+        $feedback = Feedback::create([
+            'user_id' => $student->id,
+            'full_name' => 'Jordan Lee',
+            'email' => 'jordan@example.com',
+            'rating' => 3,
+            'comments' => 'The enrollment process could be clearer.',
+        ]);
+
+        $this->actingAs($student)
+            ->delete(route('feedback.destroy', $feedback))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('student_feedbacks', ['id' => $feedback->id]);
+    }
 }
