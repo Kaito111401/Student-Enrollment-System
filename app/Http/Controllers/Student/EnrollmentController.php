@@ -41,6 +41,7 @@ class EnrollmentController extends Controller
                     'document' => $field,
                 ], absolute: false),
                 'filename' => basename((string) $enrollment->{$field.'_path'}),
+                'isImage' => $field === 'picture_2x2',
             ])
             ->values();
 
@@ -64,20 +65,25 @@ class EnrollmentController extends Controller
             'Documents can only be changed while the enrollment is pending.',
         );
 
-        $documentRules = ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'];
+        $documentRules = ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
+        $pictureRules = ['nullable', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'];
         $isFirstYear = $currentEnrollment->year_level === '1st Year';
         $validated = $request->validate([
             'document_1' => [
-                'required_without_all:document_2,document_3',
+                'required_without_all:document_2,document_3,picture_2x2',
                 ...$documentRules,
             ],
             'document_2' => [
-                'required_without_all:document_1,document_3',
+                'required_without_all:document_1,document_3,picture_2x2',
                 ...$documentRules,
             ],
             'document_3' => $isFirstYear
-                ? ['required_without_all:document_1,document_2', ...$documentRules]
+                ? ['required_without_all:document_1,document_2,picture_2x2', ...$documentRules]
                 : ['prohibited'],
+            'picture_2x2' => [
+                'required_without_all:document_1,document_2,document_3',
+                ...$pictureRules,
+            ],
         ]);
 
         $updated = $this->studentService->updateStudentEnrollmentDocuments(
@@ -104,8 +110,8 @@ class EnrollmentController extends Controller
         abort_if($currentEnrollment === null, 404);
 
         $allowedDocuments = $currentEnrollment->year_level === '1st Year'
-            ? ['document_1', 'document_2', 'document_3']
-            : ['document_1', 'document_2'];
+            ? ['document_1', 'document_2', 'document_3', 'picture_2x2']
+            : ['document_1', 'document_2', 'picture_2x2'];
 
         abort_unless(in_array($document, $allowedDocuments, true), 404);
         abort_unless(
@@ -125,7 +131,7 @@ class EnrollmentController extends Controller
 
         return redirect()
             ->route('student.enrollments.show', $enrollment)
-            ->with('success', 'The document was removed. You can now upload a replacement PDF.');
+            ->with('success', 'The upload was removed. You can now submit a replacement.');
     }
 
     public function document(Request $request, int $enrollment, string $document)
@@ -137,7 +143,7 @@ class EnrollmentController extends Controller
 
         abort_if($enrollment === null, 404);
 
-        $field = in_array($document, ['document_1', 'document_2', 'document_3'], true)
+        $field = in_array($document, ['document_1', 'document_2', 'document_3', 'picture_2x2'], true)
             ? $document.'_path'
             : null;
 
@@ -149,7 +155,7 @@ class EnrollmentController extends Controller
         $disk = Storage::disk('local');
 
         return response()->file($disk->path($path), [
-            'Content-Type' => $disk->mimeType($path) ?: 'application/pdf',
+            'Content-Type' => $disk->mimeType($path) ?: ($document === 'picture_2x2' ? 'image/jpeg' : 'application/pdf'),
             'Content-Disposition' => 'inline; filename="'.basename($path).'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -178,11 +184,12 @@ class EnrollmentController extends Controller
 
         $validated = $request->validate([
             'year_level' => ['required', 'string', 'in:1st Year,2nd Year,3rd Year,4th Year'],
-            'document_1' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
-            'document_2' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
+            'document_1' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
+            'document_2' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
             'document_3' => $request->input('year_level') === '1st Year'
-                ? ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240']
-                : ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
+                ? ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240']
+                : ['prohibited'],
+            'picture_2x2' => ['required', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'],
         ]);
 
         $enrollment = $this->studentService->enrollStudentInCourse(
@@ -193,6 +200,7 @@ class EnrollmentController extends Controller
                 'document_1' => $validated['document_1'],
                 'document_2' => $validated['document_2'],
                 'document_3' => $validated['document_3'] ?? null,
+                'picture_2x2' => $validated['picture_2x2'],
             ],
         );
 
@@ -223,10 +231,12 @@ class EnrollmentController extends Controller
                 'document_1' => 'Form 137 / Senior High Report Card',
                 'document_2' => 'Birth Certificate',
                 'document_3' => 'Document 3',
+                'picture_2x2' => '2x2 Picture',
             ]
             : [
                 'document_1' => 'Document 1',
                 'document_2' => 'Document 2',
+                'picture_2x2' => '2x2 Picture',
             ];
     }
 }

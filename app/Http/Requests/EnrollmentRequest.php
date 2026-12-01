@@ -20,8 +20,8 @@ class EnrollmentRequest extends FormRequest
             ? 'sometimes'
             : $required;
         $firstYearDocumentRules = $this->input('year_level') === '1st Year'
-            ? ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240']
-            : ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'];
+            ? ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240']
+            : ['prohibited'];
 
         $rules = [
             'student_id' => [$required, 'integer', 'exists:students,id'],
@@ -35,9 +35,10 @@ class EnrollmentRequest extends FormRequest
 
         if ($isStudentEnrollment) {
             $rules['year_level'] = ['required', 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])];
-            $rules['document_1'] = ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'];
-            $rules['document_2'] = ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'];
+            $rules['document_1'] = ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
+            $rules['document_2'] = ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
             $rules['document_3'] = $firstYearDocumentRules;
+            $rules['picture_2x2'] = ['required', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'];
         }
 
         return $rules;

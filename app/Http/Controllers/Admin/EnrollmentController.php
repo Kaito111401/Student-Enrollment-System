@@ -93,10 +93,12 @@ class EnrollmentController extends Controller
                 'document_1' => 'Form 137 / Senior High Report Card',
                 'document_2' => 'Birth Certificate',
                 'document_3' => 'Document 3',
+                'picture_2x2' => '2x2 Picture',
             ]
             : [
                 'document_1' => 'Document 1',
                 'document_2' => 'Document 2',
+                'picture_2x2' => '2x2 Picture',
             ];
 
         $documents = collect($documentLabels)
@@ -108,6 +110,7 @@ class EnrollmentController extends Controller
                     'document' => $field,
                 ], absolute: false),
                 'filename' => basename((string) $enrollment->{$field.'_path'}),
+                'isImage' => $field === 'picture_2x2',
             ])
             ->values();
 
@@ -119,7 +122,7 @@ class EnrollmentController extends Controller
 
     public function document(Enrollment $enrollment, string $document)
     {
-        $field = in_array($document, ['document_1', 'document_2', 'document_3'], true)
+        $field = in_array($document, ['document_1', 'document_2', 'document_3', 'picture_2x2'], true)
             ? $document.'_path'
             : null;
 

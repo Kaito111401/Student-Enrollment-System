@@ -100,6 +100,7 @@ class EnrollmentService
                 'document_1_path' => $documentPaths['document_1_path'] ?? null,
                 'document_2_path' => $documentPaths['document_2_path'] ?? null,
                 'document_3_path' => $documentPaths['document_3_path'] ?? null,
+                'picture_2x2_path' => $documentPaths['picture_2x2_path'] ?? null,
             ]);
         });
     }
@@ -146,7 +147,7 @@ class EnrollmentService
                 $oldPath = $enrollment->{$pathField};
                 $path = $document->storeAs(
                     'enrollment-documents/'.$enrollment->student_id,
-                    Str::uuid().'-'.$field.'.pdf',
+                    Str::uuid().'-'.$field.'.'.$document->getClientOriginalExtension(),
                     'local',
                 );
 
@@ -176,7 +177,7 @@ class EnrollmentService
         }
 
         if ($result['oldPaths'] && ! Storage::disk('local')->delete($result['oldPaths'])) {
-            logger()->warning('Unable to remove replaced enrollment documents.', [
+            logger()->warning('Unable to remove replaced enrollment uploads.', [
                 'enrollment_id' => $enrollmentId,
             ]);
         }
@@ -222,7 +223,7 @@ class EnrollmentService
         if (! Storage::disk('local')->delete($result['path'])) {
             logger()->warning('Unable to remove a student enrollment document from storage.', [
                 'enrollment_id' => $enrollmentId,
-                'document' => $field,
+                'upload' => $field,
             ]);
         }
 

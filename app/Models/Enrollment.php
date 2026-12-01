@@ -22,6 +22,7 @@ class Enrollment extends Model
         'document_1_path',
         'document_2_path',
         'document_3_path',
+        'picture_2x2_path',
         'review_note',
     ];
 

@@ -10,6 +10,7 @@ type DocumentInfo = {
     label: string;
     url: string;
     filename: string;
+    isImage: boolean;
 };
 
 type Props = {
@@ -113,7 +114,15 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                             </a>
                                         </Button>
                                     </div>
-                                    <iframe src={document.url} title={document.label} className="h-[520px] w-full border-0 bg-white" />
+                                    {document.isImage ? (
+                                        <img
+                                            src={document.url}
+                                            alt={document.label}
+                                            className="mx-auto max-h-[520px] max-w-full object-contain p-4"
+                                        />
+                                    ) : (
+                                        <iframe src={document.url} title={document.label} className="h-[520px] w-full border-0 bg-white" />
+                                    )}
                                 </section>
                             ))
                         )}

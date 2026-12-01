@@ -9,10 +9,11 @@ import type { Enrollment } from '@/types/models';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 
 type DocumentInfo = {
-    field: 'document_1' | 'document_2' | 'document_3';
+    field: 'document_1' | 'document_2' | 'document_3' | 'picture_2x2';
     label: string;
     url: string;
     filename: string;
+    isImage: boolean;
 };
 
 type Props = {
@@ -32,19 +33,22 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
         document_1: null as File | null,
         document_2: null as File | null,
         document_3: null as File | null,
+        picture_2x2: null as File | null,
     });
     const canManageDocuments = enrollment.enrollment_status === 'Pending';
-    const hasReplacement = Boolean(data.document_1 || data.document_2 || data.document_3);
+    const hasReplacement = Boolean(data.document_1 || data.document_2 || data.document_3 || data.picture_2x2);
     const firstYearDocuments = enrollment.year_level === '1st Year';
-    const documentsToReplace: { field: 'document_1' | 'document_2' | 'document_3'; label: string }[] = firstYearDocuments
+    const documentsToReplace: { field: 'document_1' | 'document_2' | 'document_3' | 'picture_2x2'; label: string }[] = firstYearDocuments
         ? [
               { field: 'document_1', label: 'Form 137 / Senior High Report Card' },
               { field: 'document_2', label: 'Birth Certificate' },
               { field: 'document_3', label: 'Document 3' },
+              { field: 'picture_2x2', label: '2x2 Picture' },
           ]
         : [
               { field: 'document_1', label: 'Document 1' },
               { field: 'document_2', label: 'Document 2' },
+              { field: 'picture_2x2', label: '2x2 Picture' },
           ];
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -137,7 +141,15 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                             </Button>
                                         )}
                                     </div>
-                                    <iframe src={document.url} title={document.label} className="h-[420px] w-full border-0 bg-white" />
+                                    {document.isImage ? (
+                                        <img
+                                            src={document.url}
+                                            alt={document.label}
+                                            className="mx-auto max-h-[420px] max-w-full object-contain p-4"
+                                        />
+                                    ) : (
+                                        <iframe src={document.url} title={document.label} className="h-[420px] w-full border-0 bg-white" />
+                                    )}
                                 </section>
                             ))
                         )}
@@ -149,8 +161,8 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                         <div>
                             <h2 className="font-semibold">{enrollment.review_note ? 'Update requested documents' : 'Manage your documents'}</h2>
                             <p className="text-muted-foreground mt-1 text-sm">
-                                Upload at least one PDF or image (JPG, JPEG, PNG) to replace a file. Ensure images are clear and readable. Any
-                                document you leave empty will stay unchanged. You can also remove an existing upload above.
+                                Upload at least one PDF document or replace your 2x2 picture (JPG, JPEG, or PNG). Any upload you leave empty will stay
+                                unchanged. You can also remove an existing upload above.
                             </p>
                         </div>
 
@@ -162,7 +174,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                         <Input
                                             id={`replacement_${field}`}
                                             type="file"
-                                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                            accept={field === 'picture_2x2' ? '.jpg,.jpeg,.png,image/jpeg,image/png' : '.pdf,application/pdf'}
                                             onChange={(event) => setData(field, event.target.files?.[0] ?? null)}
                                         />
                                         {errors[field] && <p className="text-destructive text-sm">{errors[field]}</p>}
@@ -171,7 +183,7 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                             })}
 
                             <Button type="submit" disabled={!hasReplacement || processing}>
-                                {processing ? 'Submitting...' : 'Resubmit documents'}
+                                {processing ? 'Submitting...' : 'Resubmit uploads'}
                             </Button>
                         </form>
                     </section>

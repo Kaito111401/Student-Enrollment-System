@@ -55,6 +55,7 @@ export interface Enrollment {
     document_1_path: string | null;
     document_2_path: string | null;
     document_3_path: string | null;
+    picture_2x2_path: string | null;
     review_note: string | null;
     created_at: string;
     updated_at: string;

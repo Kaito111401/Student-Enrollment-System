@@ -135,6 +135,8 @@ class AdminEnrollmentReviewTest extends TestCase
     {
         Storage::fake('local');
         Storage::disk('local')->put('enrollment-documents/document.pdf', '%PDF-test');
+        $picture = \Illuminate\Http\UploadedFile::fake()->image('picture.jpg');
+        $picturePath = $picture->storeAs('enrollment-documents', 'picture.jpg', 'local');
 
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $student = Student::factory()->create();
@@ -145,6 +147,7 @@ class AdminEnrollmentReviewTest extends TestCase
             'enrollment_date' => now(),
             'year_level' => '1st Year',
             'document_1_path' => 'enrollment-documents/document.pdf',
+            'picture_2x2_path' => $picturePath,
         ]);
 
         $this->get(route('enrollments.show', $enrollment))
@@ -152,8 +155,10 @@ class AdminEnrollmentReviewTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/enrollment/show')
                 ->where('enrollment.id', $enrollment->id)
-                ->has('documents', 1)
+                ->has('documents', 2)
                 ->where('documents.0.label', 'Form 137 / Senior High Report Card')
+                ->where('documents.1.label', '2x2 Picture')
+                ->where('documents.1.isImage', true)
                 ->where('documents.0.url', route('enrollments.document', [
                     'enrollment' => $enrollment->id,
                     'document' => 'document_1',
@@ -165,5 +170,13 @@ class AdminEnrollmentReviewTest extends TestCase
         ]))
             ->assertOk()
             ->assertHeader('content-disposition', 'inline; filename="document.pdf"');
+
+        $this->get(route('enrollments.document', [
+            'enrollment' => $enrollment,
+            'document' => 'picture_2x2',
+        ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'image/jpeg')
+            ->assertHeader('content-disposition', 'inline; filename="picture.jpg"');
     }
 }

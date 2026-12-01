@@ -69,8 +69,9 @@ class StudentPortalTest extends TestCase
 
         $this->post(route('student.courses.enroll', $course), [
             'year_level' => '2nd Year',
-            'document_1' => UploadedFile::fake()->image('document-1.jpg'),
+            'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
             'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+            'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
         ])
             ->assertRedirect(route('student.enrollments.index'));
 
@@ -85,6 +86,7 @@ class StudentPortalTest extends TestCase
         ]);
         Storage::disk('local')->assertExists($enrollment->document_1_path);
         Storage::disk('local')->assertExists($enrollment->document_2_path);
+        Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
     }
 
     public function test_student_enrollment_rejects_unsupported_document_image_formats(): void
@@ -97,12 +99,81 @@ class StudentPortalTest extends TestCase
             ->from(route('student.courses.enroll.create', $course))
             ->post(route('student.courses.enroll', $course), [
                 'year_level' => '2nd Year',
-                'document_1' => UploadedFile::fake()->image('document-1.gif'),
+                'document_1' => UploadedFile::fake()->image('document-1.jpg'),
                 'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+                'picture_2x2' => UploadedFile::fake()->image('picture.gif'),
             ])
-            ->assertSessionHasErrors('document_1');
+                ->assertSessionHasErrors(['document_1', 'picture_2x2']);
 
         $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_first_year_requires_three_pdf_documents_and_a_supported_picture(): void
+    {
+            Storage::fake('local');
+            $user = User::factory()->create();
+            $student = Student::factory()->create(['user_id' => $user->id]);
+            $course = Course::factory()->create();
+            $documents = [
+                'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+                'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+                'picture_2x2' => UploadedFile::fake()->image('picture.png'),
+            ];
+
+            $this->actingAs($user)
+                ->from(route('student.courses.enroll.create', $course))
+                ->post(route('student.courses.enroll', $course), [
+                    'year_level' => '1st Year',
+                    ...$documents,
+                ])
+                ->assertSessionHasErrors('document_3');
+
+            $this->assertDatabaseCount('enrollments', 0);
+
+            $this->post(route('student.courses.enroll', $course), [
+                'year_level' => '1st Year',
+                ...$documents,
+                'document_3' => UploadedFile::fake()->createWithContent('document-3.pdf', '%PDF-1.4 document three'),
+            ])->assertRedirect(route('student.enrollments.index'));
+
+            $enrollment = Enrollment::query()->sole();
+            $this->assertSame($student->id, $enrollment->student_id);
+            Storage::disk('local')->assertExists($enrollment->document_3_path);
+            Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
+    }
+
+    public function test_second_third_and_fourth_year_enrollments_accept_two_pdfs_and_no_third_document(): void
+    {
+            Storage::fake('local');
+            $user = User::factory()->create();
+            Student::factory()->create(['user_id' => $user->id]);
+
+            foreach (['2nd Year', '3rd Year', '4th Year'] as $yearLevel) {
+                $course = Course::factory()->create();
+
+                $this->actingAs($user)
+                    ->post(route('student.courses.enroll', $course), [
+                        'year_level' => $yearLevel,
+                        'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+                        'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+                        'picture_2x2' => UploadedFile::fake()->image('picture.jpeg'),
+                    ])
+                    ->assertRedirect(route('student.enrollments.index'));
+            }
+
+            $this->assertDatabaseCount('enrollments', 3);
+            $this->assertDatabaseHas('enrollments', [
+                'year_level' => '2nd Year',
+                'document_3_path' => null,
+            ]);
+            $this->assertDatabaseHas('enrollments', [
+                'year_level' => '3rd Year',
+                'document_3_path' => null,
+            ]);
+            $this->assertDatabaseHas('enrollments', [
+                'year_level' => '4th Year',
+                'document_3_path' => null,
+            ]);
     }
 
     public function test_student_can_check_own_enrollment_and_replace_requested_documents(): void
@@ -113,6 +184,7 @@ class StudentPortalTest extends TestCase
         $otherStudent = Student::factory()->create();
         $course = Course::factory()->create();
         $oldDocumentPath = 'enrollment-documents/'.$student->id.'/old-document-1.pdf';
+        $oldPicturePath = 'enrollment-documents/'.$student->id.'/old-picture.jpg';
         $otherEnrollment = Enrollment::create([
             'student_id' => $otherStudent->id,
             'course_id' => $course->id,
@@ -122,6 +194,7 @@ class StudentPortalTest extends TestCase
         Storage::disk('local')->put($oldDocumentPath, '%PDF-1.4 old document');
         $document2Path = 'enrollment-documents/'.$student->id.'/document-2.pdf';
         Storage::disk('local')->put($document2Path, '%PDF-1.4 unchanged document');
+        Storage::disk('local')->put($oldPicturePath, UploadedFile::fake()->image('picture.jpg')->getContent());
         $enrollment = Enrollment::create([
             'student_id' => $student->id,
             'course_id' => $course->id,
@@ -129,6 +202,7 @@ class StudentPortalTest extends TestCase
             'year_level' => '2nd Year',
             'document_1_path' => $oldDocumentPath,
             'document_2_path' => $document2Path,
+            'picture_2x2_path' => $oldPicturePath,
             'review_note' => 'Please replace Document 1.',
         ]);
 
@@ -138,7 +212,8 @@ class StudentPortalTest extends TestCase
                 ->component('student-dashboard/enrollment/show')
                 ->where('enrollment.id', $enrollment->id)
                 ->where('enrollment.review_note', 'Please replace Document 1.')
-                ->has('documents', 2));
+                ->has('documents', 3)
+                ->where('documents.2.isImage', true));
 
         $this->get(route('student.enrollments.show', $otherEnrollment))->assertNotFound();
 
@@ -152,18 +227,28 @@ class StudentPortalTest extends TestCase
         $this->assertSame('Please replace Document 1.', $enrollment->review_note);
         Storage::disk('local')->assertMissing($oldDocumentPath);
         Storage::disk('local')->assertExists($document2Path);
+        Storage::disk('local')->assertExists($oldPicturePath);
 
         $this->post(route('student.enrollments.documents.update', $enrollment), [
-            'document_1' => UploadedFile::fake()->image('replacement.png'),
+            'document_1' => UploadedFile::fake()->createWithContent('replacement.pdf', '%PDF-1.4 replacement document'),
+            'picture_2x2' => UploadedFile::fake()->image('replacement.png'),
         ])->assertRedirect(route('student.enrollments.show', $enrollment));
 
         $enrollment->refresh();
         $this->assertNull($enrollment->review_note);
         $this->assertNotSame($oldDocumentPath, $enrollment->document_1_path);
         $this->assertSame($document2Path, $enrollment->document_2_path);
+        $this->assertNotSame($oldPicturePath, $enrollment->picture_2x2_path);
         Storage::disk('local')->assertMissing($oldDocumentPath);
+        Storage::disk('local')->assertMissing($oldPicturePath);
         Storage::disk('local')->assertExists($enrollment->document_1_path);
         Storage::disk('local')->assertExists($document2Path);
+        Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
+
+        $this->get(route('student.enrollments.document', [
+            'enrollment' => $enrollment,
+            'document' => 'picture_2x2',
+        ]))->assertOk()->assertHeader('content-type', 'image/png');
     }
 
     public function test_student_can_remove_a_document_from_any_pending_enrollment(): void
