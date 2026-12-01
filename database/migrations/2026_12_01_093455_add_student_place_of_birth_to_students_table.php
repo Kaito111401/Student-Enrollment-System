@@ -10,13 +10,17 @@ return new class extends Migration
 {
     Schema::table('students', function (Blueprint $table) {
         $table->string('student_place_of_birth')->nullable();
+        $table->string('student_second_nationality', 2)->nullable();
     });
 }
 
 public function down(): void
 {
     Schema::table('students', function (Blueprint $table) {
-        $table->dropColumn('student_place_of_birth');
+        $table->dropColumn([
+            'student_place_of_birth',
+            'student_second_nationality',
+        ]);
     });
 }
 };
