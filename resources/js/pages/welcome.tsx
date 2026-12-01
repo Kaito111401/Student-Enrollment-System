@@ -40,7 +40,7 @@ export default function Welcome() {
 
             <div className="min-h-screen overflow-hidden bg-[#f7f9fc] text-slate-900">
                 <header className="relative z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-                    <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8 lg:px-10">
+                    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-3 px-4 py-3 sm:flex-nowrap sm:px-8 sm:py-4 lg:px-10">
                         <Link href={route('home')} className="flex items-center gap-3" aria-label="Student Hub home">
                             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-cyan-300 shadow-sm">
                                 <GraduationCap className="h-5 w-5" />
@@ -60,7 +60,7 @@ export default function Welcome() {
                             </a>
                         </nav>
 
-                        <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:gap-3">
                             {auth.user ? (
                                 <Link
                                     href={route('dashboard')}
@@ -72,15 +72,17 @@ export default function Welcome() {
                                 <>
                                     <Link
                                         href={route('login')}
-                                        className="hidden rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:inline-flex"
+                                        className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:px-4"
                                     >
                                         Log in
                                     </Link>
                                     <Link
                                         href={route('register')}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-medium text-white transition hover:bg-slate-800 sm:px-5"
+                                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-3 text-sm font-medium text-white transition hover:bg-slate-800 sm:px-5"
                                     >
-                                        Start your enrollment <ArrowRight className="h-4 w-4" />
+                                        <span className="sm:hidden">Enroll</span>
+                                        <span className="hidden sm:inline">Start your enrollment</span>
+                                        <ArrowRight className="h-4 w-4" />
                                     </Link>
                                 </>
                             )}
@@ -192,7 +194,7 @@ export default function Welcome() {
                                                             index === 0 ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-500'
                                                         }`}
                                                     >
-                                                        {index === 0 ? <Check className="h-3.5 w-3.5" /> : `0${index + 1}`}
+                                                        {`0${index + 1}`}
                                                     </span>
                                                     <span className="text-sm text-slate-700">{item}</span>
                                                     {index === 0 && <span className="ml-auto text-[11px] font-medium text-cyan-800">Start here</span>}
