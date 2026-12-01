@@ -6,25 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\FeedbackRequest;
 use App\Models\Feedback;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FeedbackController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(): Response
     {
-        return Inertia::render('student-dashboard/feedback', [
-            'fullName' => $request->user()->name,
-            'email' => $request->user()->email,
-        ]);
+        return Inertia::render('student-dashboard/feedback');
     }
 
     public function store(FeedbackRequest $request): RedirectResponse
     {
         Feedback::create([
-            ...$request->validated(),
             'user_id' => $request->user()->id,
+            'full_name' => $request->user()->name,
+            'email' => $request->user()->email,
+            ...$request->validated(),
         ]);
 
         return redirect()

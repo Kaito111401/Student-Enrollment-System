@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
@@ -13,16 +12,9 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Feedback', href: '/student/feedback' },
 ];
 
-type Props = {
-    fullName: string;
-    email: string;
-};
-
-export default function StudentFeedback({ fullName, email }: Props) {
+export default function StudentFeedback() {
     const { flash } = usePage<SharedData>().props;
     const { data, setData, post, processing, errors, reset } = useForm({
-        full_name: fullName,
-        email,
         rating: 0,
         comments: '',
     });
@@ -52,33 +44,6 @@ export default function StudentFeedback({ fullName, email }: Props) {
                 )}
 
                 <form onSubmit={submit} className="bg-card max-w-2xl space-y-6 rounded-2xl border p-6 shadow-sm">
-                    <div className="space-y-2">
-                        <Label htmlFor="full_name">Full name</Label>
-                        <Input
-                            id="full_name"
-                            autoComplete="name"
-                            value={data.full_name}
-                            onChange={(event) => setData('full_name', event.target.value)}
-                            maxLength={255}
-                            required
-                        />
-                        {errors.full_name && <p className="text-destructive text-sm">{errors.full_name}</p>}
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input
-                            id="email"
-                            type="email"
-                            autoComplete="email"
-                            value={data.email}
-                            onChange={(event) => setData('email', event.target.value)}
-                            maxLength={255}
-                            required
-                        />
-                        {errors.email && <p className="text-destructive text-sm">{errors.email}</p>}
-                    </div>
-
                     <fieldset className="space-y-2">
                         <legend className="text-sm leading-none font-medium">Star rating</legend>
                         <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating out of 5">

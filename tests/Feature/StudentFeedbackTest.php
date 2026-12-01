@@ -11,19 +11,14 @@ class StudentFeedbackTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_student_can_open_feedback_page_with_their_account_details_prefilled(): void
+    public function test_student_can_open_the_feedback_page(): void
     {
-        $user = User::factory()->create([
-            'name' => 'Taylor Rivera',
-            'email' => 'taylor@gmail.com',
-        ]);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get(route('student.feedback.create'))
             ->assertInertia(fn ($page) => $page
-                ->component('student-dashboard/feedback')
-                ->where('fullName', 'Taylor Rivera')
-                ->where('email', 'taylor@gmail.com'));
+                ->component('student-dashboard/feedback'));
     }
 
     public function test_student_can_submit_feedback_and_the_submission_is_associated_with_their_account(): void
@@ -32,8 +27,6 @@ class StudentFeedbackTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('student.feedback.store'), [
-                'full_name' => ' Taylor Rivera ',
-                'email' => 'taylor@gmail.com',
                 'rating' => 5,
                 'comments' => ' The course portal is easy to use. ',
             ])
@@ -44,8 +37,8 @@ class StudentFeedbackTest extends TestCase
         $this->assertDatabaseHas('student_feedbacks', [
             'id' => $feedback->id,
             'user_id' => $user->id,
-            'full_name' => 'Taylor Rivera',
-            'email' => 'taylor@gmail.com',
+            'full_name' => $user->name,
+            'email' => $user->email,
             'rating' => 5,
             'comments' => 'The course portal is easy to use.',
         ]);
@@ -58,21 +51,17 @@ class StudentFeedbackTest extends TestCase
 
         $this->from(route('student.feedback.create'))
             ->post(route('student.feedback.store'), [
-                'full_name' => '',
-                'email' => 'invalid-email',
                 'rating' => 0,
                 'comments' => '',
             ])
-            ->assertSessionHasErrors(['full_name', 'email', 'rating', 'comments']);
+            ->assertSessionHasErrors(['rating', 'comments']);
 
         $this->from(route('student.feedback.create'))
             ->post(route('student.feedback.store'), [
-                'full_name' => 'Taylor Rivera',
-                'email' => 'taylor@example.com',
                 'rating' => 6,
                 'comments' => 'Needs improvement.',
             ])
-            ->assertSessionHasErrors(['email', 'rating']);
+            ->assertSessionHasErrors(['rating']);
 
         $this->assertDatabaseCount('student_feedbacks', 0);
     }
