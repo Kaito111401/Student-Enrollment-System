@@ -48,6 +48,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('enrollments/{enrollment}/documents/{document}', [EnrollmentController::class, 'document'])->name('enrollments.document');
         Route::post('enrollments/{enrollment}/review', [EnrollmentController::class, 'review'])->name('enrollments.review');
         Route::get('feedback', [AdminFeedbackController::class, 'index'])->name('feedback.index');
+        Route::get('feedback/trash', [AdminFeedbackController::class, 'trash'])->name('feedback.trash');
+        Route::patch('feedback/{feedback}/restore', [AdminFeedbackController::class, 'restore'])->name('feedback.restore');
         Route::delete('feedback/{feedback}', [AdminFeedbackController::class, 'destroy'])->name('feedback.destroy');
         Route::patch('users/{user}/role', [AdminStudentController::class, 'updateRole'])->name('students.role.update');
         Route::resource('users', AdminStudentController::class)->except(['create', 'store'])->names([

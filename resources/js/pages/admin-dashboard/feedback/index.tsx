@@ -1,8 +1,9 @@
 import { PaginationControls } from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
+import type { SharedData } from '@/types';
 import type { PaginatedData } from '@/types/models';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Star, Trash2 } from 'lucide-react';
 
 type FeedbackEntry = {
@@ -18,8 +19,10 @@ type Props = {
 };
 
 export default function FeedbackIndex({ feedbacks }: Props) {
+    const { flash } = usePage<SharedData>().props;
+
     function deleteFeedback(feedback: FeedbackEntry) {
-        if (!window.confirm(`Delete feedback from ${feedback.full_name}? This cannot be undone.`)) {
+        if (!window.confirm(`Move feedback from ${feedback.full_name} to Trash? It will be permanently deleted after 7 days.`)) {
             return;
         }
 
@@ -31,9 +34,21 @@ export default function FeedbackIndex({ feedbacks }: Props) {
             <Head title="Student Feedback" />
 
             <main className="w-full space-y-6 p-6">
-                <header>
-                    <h1 className="text-2xl font-semibold tracking-tight">Student Feedback</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Review ratings and comments submitted by students. {feedbacks.total} total.</p>
+                {flash.success && <p className="rounded-lg bg-emerald-100 p-3 text-sm text-emerald-900">{flash.success}</p>}
+
+                <header className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">Student Feedback</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Review ratings and comments submitted by students. {feedbacks.total} total.
+                        </p>
+                    </div>
+                    <Button variant="outline" asChild>
+                        <Link href={route('feedback.trash')}>
+                            <Trash2 aria-hidden="true" />
+                            Trash
+                        </Link>
+                    </Button>
                 </header>
 
                 {feedbacks.data.length > 0 ? (
@@ -64,7 +79,7 @@ export default function FeedbackIndex({ feedbacks }: Props) {
                                             onClick={() => deleteFeedback(feedback)}
                                         >
                                             <Trash2 aria-hidden="true" />
-                                            Delete
+                                            Move to trash
                                         </Button>
                                     </div>
                                 </div>

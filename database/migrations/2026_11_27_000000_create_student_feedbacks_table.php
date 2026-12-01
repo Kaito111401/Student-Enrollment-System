@@ -16,7 +16,10 @@ return new class extends Migration
             $table->string('email');
             $table->unsignedTinyInteger('rating');
             $table->text('comments');
+            $table->foreignId('deleted_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('deleted_by_name')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

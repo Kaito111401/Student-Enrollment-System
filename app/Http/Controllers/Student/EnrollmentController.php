@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EnrollmentRequest;
+use App\Http\Requests\StudentEnrollmentDocumentsRequest;
 use App\Models\Course;
 use App\Services\Student\StudentService;
 use Illuminate\Http\RedirectResponse;
@@ -51,45 +53,12 @@ class EnrollmentController extends Controller
         ]);
     }
 
-    public function updateDocuments(Request $request, int $enrollment): RedirectResponse
+    public function updateDocuments(StudentEnrollmentDocumentsRequest $request, int $enrollment): RedirectResponse
     {
-        $currentEnrollment = $this->studentService->getStudentEnrollment(
-            $request->user()->id,
-            $enrollment,
-        );
-
-        abort_if($currentEnrollment === null, 404);
-        abort_unless(
-            $currentEnrollment->enrollment_status === 'Pending',
-            409,
-            'Documents can only be changed while the enrollment is pending.',
-        );
-
-        $documentRules = ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
-        $pictureRules = ['nullable', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'];
-        $isFirstYear = $currentEnrollment->year_level === '1st Year';
-        $validated = $request->validate([
-            'document_1' => [
-                'required_without_all:document_2,document_3,picture_2x2',
-                ...$documentRules,
-            ],
-            'document_2' => [
-                'required_without_all:document_1,document_3,picture_2x2',
-                ...$documentRules,
-            ],
-            'document_3' => $isFirstYear
-                ? ['required_without_all:document_1,document_2,picture_2x2', ...$documentRules]
-                : ['prohibited'],
-            'picture_2x2' => [
-                'required_without_all:document_1,document_2,document_3',
-                ...$pictureRules,
-            ],
-        ]);
-
         $updated = $this->studentService->updateStudentEnrollmentDocuments(
             $request->user()->id,
             $enrollment,
-            $validated,
+            $request->validated(),
         );
 
         abort_if($updated === null, 404);
@@ -174,7 +143,7 @@ class EnrollmentController extends Controller
         ]);
     }
 
-    public function store(Request $request, Course $course): RedirectResponse
+    public function store(EnrollmentRequest $request, Course $course): RedirectResponse
     {
         if (! $this->studentService->getStudentForUser($request->user()->id)) {
             return redirect()
@@ -182,15 +151,7 @@ class EnrollmentController extends Controller
                 ->with('error', 'Set up your student profile before enrolling in a course.');
         }
 
-        $validated = $request->validate([
-            'year_level' => ['required', 'string', 'in:1st Year,2nd Year,3rd Year,4th Year'],
-            'document_1' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
-            'document_2' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'],
-            'document_3' => $request->input('year_level') === '1st Year'
-                ? ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240']
-                : ['prohibited'],
-            'picture_2x2' => ['required', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'],
-        ]);
+        $validated = $request->validated();
 
         $enrollment = $this->studentService->enrollStudentInCourse(
             $request->user()->id,

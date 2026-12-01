@@ -3,25 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EnrollmentIndexRequest;
 use App\Http\Requests\EnrollmentRequest;
 use App\Http\Requests\EnrollmentReviewRequest;
 use App\Models\Enrollment;
 use App\Services\Admin\EnrollmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class EnrollmentController extends Controller
 {
     public function __construct(private readonly EnrollmentService $enrollmentService) {}
 
-    public function index(Request $request)
+    public function index(EnrollmentIndexRequest $request)
     {
-        $validated = $request->validate([
-            'status' => ['sometimes', Rule::in(['Pending', 'All'])],
-            'enrollment_id' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validated();
         $status = ($validated['status'] ?? 'Pending') === 'All' ? null : 'Pending';
         $enrollmentId = isset($validated['enrollment_id']) ? (int) $validated['enrollment_id'] : null;
         $enrollments = $this->enrollmentService->paginateEnrollments(status: $status, enrollmentId: $enrollmentId);

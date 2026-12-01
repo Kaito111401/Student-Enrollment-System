@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('document_1_path')->nullable();
             $table->string('document_2_path')->nullable();
             $table->string('document_3_path')->nullable();
+            $table->string('picture_2x2_path')->nullable();
             $table->text('review_note')->nullable();
             $table->timestamps();
         });
