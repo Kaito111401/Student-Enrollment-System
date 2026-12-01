@@ -23,7 +23,6 @@ return new class extends Migration
             $table->string('student_address');
             $table->string('student_gender');
             $table->date('student_birthdate');
-            // $table->string('student_place_of_birth');
             $table->string('student_nationality', 2);
             $table->string('student_second_nationality', 2)->nullable();
             $table->string('student_religion')->nullable();
