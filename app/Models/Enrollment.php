@@ -19,6 +19,8 @@ class Enrollment extends Model
         'enrollment_date',
         'enrollment_status',
         'year_level',
+        'student_type',
+        'semester',
         'document_1_path',
         'document_2_path',
         'document_3_path',
@@ -35,7 +37,7 @@ class Enrollment extends Model
     {
         return $query->with([
             'student:id,student_firstname,student_middlename,student_lastname',
-            'course:id,course_code,course_name',
+            'course:id,course_code,course_name,year_level,section,school_year',
         ])->latest()->take(6);
     }
 
@@ -54,12 +56,12 @@ class Enrollment extends Model
 
     public function scopeWithCourseSummary(Builder $query): Builder
     {
-        return $query->with('course:id,course_code,course_name');
+        return $query->with('course:id,course_code,course_name,year_level,section,school_year');
     }
 
     public function scopeWithCourseDetails(Builder $query): Builder
     {
-        return $query->with('course:id,course_code,course_name,units');
+        return $query->with('course:id,course_code,course_name,units,year_level,section,school_year');
     }
 
     public function scopeWithStatus(Builder $query, string $status): Builder

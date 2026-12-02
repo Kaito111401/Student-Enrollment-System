@@ -51,6 +51,11 @@ class StudentProfileRequest extends FormRequest
             ],
             'student_phone' => ['nullable', 'string', 'max:13', 'regex:/^\+639(?![0-9]*([0-9])(?:[0-9]*\1){5})[0-9]{9}$/'],
             'student_address' => ['required', 'string', 'max:255'],
+            'student_region' => ['required', 'string', 'max:100'],
+            'student_province' => ['nullable', 'required_unless:student_region,NCR', 'string', 'max:100'],
+            'student_city' => ['required', 'string', 'max:120'],
+            'student_barangay' => ['required', 'string', 'max:120'],
+            'student_postal_code' => ['required', 'digits:4'],
             'student_gender' => ['required', 'string', Rule::in(['Male', 'Female'])],
             'student_birthdate' => [
                 'required',

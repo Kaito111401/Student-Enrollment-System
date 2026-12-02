@@ -5,8 +5,8 @@ namespace App\Services\Admin;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class CourseService
@@ -21,7 +21,11 @@ class CourseService
     {
         $data = $this->sanitizeTextFields($data);
 
-        return DB::transaction(fn () => Course::create($data));
+        return DB::transaction(function () use ($data): Course {
+            $data['section'] = $this->nextSection($data);
+
+            return Course::create($data);
+        });
     }
 
     public function getPaginatedCourses(int $perPage = 10): LengthAwarePaginator
@@ -41,16 +45,31 @@ class CourseService
 
     public function updateCourse(int $id, array $data): ?Course
     {
-        $course = Course::find($id);
-
-        if (! $course) {
-            return null;
-        }
-
         $data = $this->sanitizeTextFields($data);
-        $course->update($data);
 
-        return $course->fresh('enrollments.student');
+        return DB::transaction(function () use ($id, $data): ?Course {
+            $course = Course::query()->lockForUpdate()->find($id);
+
+            if (! $course) {
+                return null;
+            }
+
+            $groupFields = ['course_code', 'year_level', 'school_year'];
+            $groupChanged = collect($groupFields)->contains(
+                fn (string $field) => \array_key_exists($field, $data) && $data[$field] !== $course->{$field},
+            );
+
+            if ($groupChanged) {
+                $data['section'] = $this->nextSection(
+                    array_merge($course->only($groupFields), array_intersect_key($data, array_flip($groupFields))),
+                    (int) $course->getKey(),
+                );
+            }
+
+            $course->update($data);
+
+            return $course->fresh('enrollments.student');
+        });
     }
 
     public function deleteCourse(int $id): bool
@@ -86,11 +105,73 @@ class CourseService
     private function sanitizeTextFields(array $data): array
     {
         foreach (self::SANITIZED_TEXT_FIELDS as $field) {
-            if (isset($data[$field]) && is_string($data[$field])) {
+            if (isset($data[$field]) && \is_string($data[$field])) {
                 $data[$field] = trim(strip_tags($data[$field]));
             }
         }
 
         return $data;
+    }
+
+    /**
+     * @param  array{course_code: string, year_level: string, school_year: string}  $group
+     */
+    private function nextSection(array $group, ?int $ignoreCourseId = null): string
+    {
+        $yearNumber = match ($group['year_level']) {
+            '1st Year' => 1,
+            '2nd Year' => 2,
+            '3rd Year' => 3,
+            '4th Year' => 4,
+            default => throw new \InvalidArgumentException('Unsupported course year level.'),
+        };
+
+        $courses = Course::query()
+            ->where('course_code', $group['course_code'])
+            ->where('year_level', $group['year_level'])
+            ->where('school_year', $group['school_year'])
+            ->when($ignoreCourseId, fn ($query) => $query->where('id', '<>', $ignoreCourseId))
+            ->lockForUpdate()
+            ->pluck('section');
+
+        $largestSequence = 0;
+
+        foreach ($courses as $section) {
+            if (! \is_string($section) || ! str_starts_with($section, (string) $yearNumber)) {
+                continue;
+            }
+
+            $letters = substr($section, \strlen((string) $yearNumber));
+
+            if ($letters !== '' && \preg_match('/^[A-Z]+$/', $letters)) {
+                $largestSequence = max($largestSequence, $this->lettersToNumber($letters));
+            }
+        }
+
+        return $yearNumber.$this->numberToLetters($largestSequence + 1);
+    }
+
+    private function lettersToNumber(string $letters): int
+    {
+        $number = 0;
+
+        foreach (\str_split($letters) as $letter) {
+            $number = ($number * 26) + \ord($letter) - \ord('A') + 1;
+        }
+
+        return $number;
+    }
+
+    private function numberToLetters(int $number): string
+    {
+        $letters = '';
+
+        while ($number > 0) {
+            $number--;
+            $letters = \chr(\ord('A') + ($number % 26)).$letters;
+            $number = intdiv($number, 26);
+        }
+
+        return $letters;
     }
 }

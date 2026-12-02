@@ -11,11 +11,16 @@ class Course extends Model
 {
     use HasFactory;
 
+    protected $hidden = ['semester'];
+
     protected $fillable = [
         'course_code',
         'course_name',
         'course_description',
         'units',
+        'year_level',
+        'section',
+        'school_year',
     ];
 
     public function scopeForIndex(Builder $query): Builder
@@ -26,7 +31,14 @@ class Course extends Model
             'course_name',
             'course_description',
             'units',
-        ])->latest();
+            'year_level',
+            'section',
+            'school_year',
+        ])->orderByRaw("CASE year_level WHEN '1st Year' THEN 1 WHEN '2nd Year' THEN 2 WHEN '3rd Year' THEN 3 WHEN '4th Year' THEN 4 ELSE 5 END")
+            ->orderBy('course_name')
+            ->orderBy('course_code')
+            ->orderBy('school_year')
+            ->orderBy('section');
     }
 
     public function scopeForStudentPortal(Builder $query): Builder
@@ -37,7 +49,17 @@ class Course extends Model
             'course_name',
             'course_description',
             'units',
-        ])->orderBy('course_name');
+            'year_level',
+            'section',
+            'school_year',
+        ])->whereNotNull('year_level')
+            ->whereNotNull('section')
+            ->whereNotNull('school_year')
+            ->orderByRaw("CASE year_level WHEN '1st Year' THEN 1 WHEN '2nd Year' THEN 2 WHEN '3rd Year' THEN 3 WHEN '4th Year' THEN 4 ELSE 5 END")
+            ->orderBy('course_name')
+            ->orderBy('course_code')
+            ->orderBy('school_year')
+            ->orderBy('section');
     }
 
     public function scopeWithEnrollmentStudents(Builder $query): Builder

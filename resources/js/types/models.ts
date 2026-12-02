@@ -18,6 +18,11 @@ export interface Student {
     student_email: string;
     student_phone: string | null;
     student_address: string;
+    student_region: string | null;
+    student_province: string | null;
+    student_city: string | null;
+    student_barangay: string | null;
+    student_postal_code: string | null;
     student_gender: string;
     student_birthdate: string;
     student_place_of_birth: string | null;
@@ -40,6 +45,9 @@ export interface Course {
     course_name: string;
     course_description: string;
     units: number;
+    year_level: '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | null;
+    section: string | null;
+    school_year: string | null;
     created_at: string;
     updated_at: string;
     enrollments?: Enrollment[];
@@ -52,6 +60,8 @@ export interface Enrollment {
     enrollment_date: string;
     enrollment_status: 'Pending' | 'Approved' | 'Cancelled';
     year_level: '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | null;
+    student_type: 'Freshman' | 'Transferee' | 'Continuing' | null;
+    semester: '1st Semester' | '2nd Semester' | null;
     document_1_path: string | null;
     document_2_path: string | null;
     document_3_path: string | null;

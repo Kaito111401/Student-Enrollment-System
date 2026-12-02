@@ -25,8 +25,16 @@ const columns: LegacyColumnDef<Enrollment, unknown>[] = [
     {
         id: 'course',
         header: 'Course',
-        accessorFn: (enrollment) =>
-            enrollment.course ? `${enrollment.course.course_code} - ${enrollment.course.course_name}` : 'Course unavailable',
+        accessorFn: (enrollment) => {
+            if (!enrollment.course) {
+                return 'Course unavailable';
+            }
+
+            const section = enrollment.course.section ? ` ${enrollment.course.section}` : '';
+            const period = [enrollment.semester, enrollment.course.school_year].filter(Boolean).join(' · ');
+
+            return `${enrollment.course.course_code}${section} - ${enrollment.course.course_name}${period ? ` · ${period}` : ''}`;
+        },
     },
     {
         accessorKey: 'enrollment_date',

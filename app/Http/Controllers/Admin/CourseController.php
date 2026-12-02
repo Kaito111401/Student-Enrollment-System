@@ -67,12 +67,17 @@ class CourseController extends Controller
     /**
      * Update an existing course.
      */
-    public function update(CourseRequest $request, Course $course)
+    public function update(CourseRequest $request, Course $course, CourseService $courseService)
     {
-        $course->update($request->validated());
+        $course = $courseService->updateCourse(
+            (int) $course->getKey(),
+            $request->validated(),
+        );
+
+        abort_if($course === null, 404);
 
         if ($request->expectsJson()) {
-            return response()->json($course->fresh());
+            return response()->json($course);
         }
 
         return redirect()
@@ -109,6 +114,5 @@ class CourseController extends Controller
             ->with('success', 'Course deleted successfully.');
     }
 }
-
 
 // do the same for other controllers as well

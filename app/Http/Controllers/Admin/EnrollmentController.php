@@ -85,18 +85,7 @@ class EnrollmentController extends Controller
             return response()->json($enrollment);
         }
 
-        $documentLabels = $enrollment->year_level === '1st Year'
-            ? [
-                'document_1' => 'Form 137 / Senior High Report Card',
-                'document_2' => 'Birth Certificate',
-                'document_3' => 'Document 3',
-                'picture_2x2' => '2x2 Picture',
-            ]
-            : [
-                'document_1' => 'Document 1',
-                'document_2' => 'Document 2',
-                'picture_2x2' => '2x2 Picture',
-            ];
+        $documentLabels = $this->documentLabels($enrollment->year_level, $enrollment->student_type);
 
         $documents = collect($documentLabels)
             ->filter(fn (string $label, string $field) => filled($enrollment->{$field.'_path'}))
@@ -115,6 +104,40 @@ class EnrollmentController extends Controller
             'enrollment' => $enrollment,
             'documents' => $documents,
         ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function documentLabels(?string $yearLevel, ?string $studentType): array
+    {
+        if ($studentType === 'Transferee') {
+            return [
+                'document_1' => 'Official Transcript of Records (TOR) / Certified Copy of Grades',
+                'document_2' => 'Honorable Dismissal / Certificate of Transfer Credentials',
+                'document_3' => 'Certificate of Good Moral Character',
+                'picture_2x2' => '2x2 Picture',
+            ];
+        }
+
+        if ($yearLevel === '1st Year' && ($studentType === 'Freshman' || $studentType === null)) {
+            return [
+                'document_1' => 'Form 137 / Senior High Report Card',
+                'document_2' => 'Birth Certificate',
+                'document_3' => 'Certificate of Good Moral Character',
+                'picture_2x2' => '2x2 Picture',
+            ];
+        }
+
+        if ($studentType === 'Continuing') {
+            return ['picture_2x2' => '2x2 Picture'];
+        }
+
+        return [
+            'document_1' => 'Document 1',
+            'document_2' => 'Document 2',
+            'picture_2x2' => '2x2 Picture',
+        ];
     }
 
     public function document(Enrollment $enrollment, string $document)

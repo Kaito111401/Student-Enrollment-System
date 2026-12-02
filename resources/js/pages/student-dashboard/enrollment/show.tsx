@@ -38,18 +38,29 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
     const canManageDocuments = enrollment.enrollment_status === 'Pending';
     const hasReplacement = Boolean(data.document_1 || data.document_2 || data.document_3 || data.picture_2x2);
     const firstYearDocuments = enrollment.year_level === '1st Year';
-    const documentsToReplace: { field: 'document_1' | 'document_2' | 'document_3' | 'picture_2x2'; label: string }[] = firstYearDocuments
-        ? [
-              { field: 'document_1', label: 'Form 137 / Senior High Report Card' },
-              { field: 'document_2', label: 'Birth Certificate' },
-              { field: 'document_3', label: 'Document 3' },
-              { field: 'picture_2x2', label: '2x2 Picture' },
-          ]
-        : [
-              { field: 'document_1', label: 'Document 1' },
-              { field: 'document_2', label: 'Document 2' },
-              { field: 'picture_2x2', label: '2x2 Picture' },
-          ];
+    const isTransferee = enrollment.student_type === 'Transferee';
+    const isContinuing = enrollment.student_type === 'Continuing';
+    const documentsToReplace: { field: 'document_1' | 'document_2' | 'document_3' | 'picture_2x2'; label: string }[] = isContinuing
+        ? [{ field: 'picture_2x2', label: '2x2 Picture' }]
+        : isTransferee
+          ? [
+                { field: 'document_1', label: 'Official Transcript of Records (TOR) / Certified Copy of Grades' },
+                { field: 'document_2', label: 'Honorable Dismissal / Certificate of Transfer Credentials' },
+                { field: 'document_3', label: 'Certificate of Good Moral Character' },
+                { field: 'picture_2x2', label: '2x2 Picture' },
+            ]
+          : firstYearDocuments
+            ? [
+                  { field: 'document_1', label: 'Form 137 / Grade 12 Report Card' },
+                  { field: 'document_2', label: 'PSA Birth Certificate' },
+                  { field: 'document_3', label: 'Certificate of Good Moral Character' },
+                  { field: 'picture_2x2', label: '2x2 Picture' },
+              ]
+            : [
+                  { field: 'document_1', label: 'Document 1' },
+                  { field: 'document_2', label: 'Document 2' },
+                  { field: 'picture_2x2', label: '2x2 Picture' },
+              ];
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -67,7 +78,10 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Enrollment Status</h1>
                         <p className="text-muted-foreground mt-1 text-sm">
-                            {enrollment.course?.course_code} · {enrollment.course?.course_name}
+                            {enrollment.course?.course_code} {enrollment.course?.section} · {enrollment.course?.course_name}
+                        </p>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {[enrollment.year_level, enrollment.semester, enrollment.course?.school_year].filter(Boolean).join(' · ')}
                         </p>
                     </div>
                     <Button variant="outline" asChild>
@@ -92,6 +106,12 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                     <dt className="text-muted-foreground text-sm">Year level</dt>
                                     <dd className="text-sm font-medium">{enrollment.year_level || '-'}</dd>
                                 </div>
+                                {enrollment.student_type && (
+                                    <div className="flex justify-between gap-3 border-b pb-3">
+                                        <dt className="text-muted-foreground text-sm">Student type</dt>
+                                        <dd className="text-sm font-medium">{enrollment.student_type}</dd>
+                                    </div>
+                                )}
                                 <div className="flex justify-between gap-3 border-b pb-3">
                                     <dt className="text-muted-foreground text-sm">Requested</dt>
                                     <dd className="text-sm font-medium">
@@ -161,8 +181,9 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                         <div>
                             <h2 className="font-semibold">{enrollment.review_note ? 'Update requested documents' : 'Manage your documents'}</h2>
                             <p className="text-muted-foreground mt-1 text-sm">
-                                Upload at least one PDF document or replace your 2x2 picture (JPG, JPEG, or PNG). Any upload you leave empty will stay
-                                unchanged. You can also remove an existing upload above.
+                                {isContinuing
+                                    ? 'As a continuing student, academic documents are handled by the college. You can replace your required 2x2 picture here.'
+                                    : 'Upload at least one PDF document or replace your 2x2 picture (JPG, JPEG, or PNG). Any upload you leave empty will stay unchanged. You can also remove an existing upload above.'}
                             </p>
                         </div>
 

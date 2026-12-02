@@ -39,7 +39,21 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
         ['Nationality', student?.student_nationality ? countryNames.of(student.student_nationality) : undefined],
         ['Second Nationality', student?.student_second_nationality ? countryNames.of(student.student_second_nationality) : undefined],
         ['Religion', student?.student_religion],
-        ['Address', student?.student_address],
+        [
+            'Address',
+            student
+                ? [
+                      student.student_address,
+                      student.student_barangay,
+                      student.student_city,
+                      student.student_province,
+                      student.student_region,
+                      student.student_postal_code,
+                  ]
+                      .filter(Boolean)
+                      .join(', ')
+                : undefined,
+        ],
         ['Guardian', student?.student_guardian_name],
         ['Guardian Phone', student?.student_guardian_phone],
         ['Guardian Address', student?.student_guardian_address],
@@ -54,7 +68,10 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Enrollment #{enrollment.id}</h1>
                         <p className="text-muted-foreground mt-1 text-sm">
-                            {enrollment.course?.course_code} · {enrollment.course?.course_name}
+                            {enrollment.course?.course_code} {enrollment.course?.section} · {enrollment.course?.course_name}
+                        </p>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {[enrollment.year_level, enrollment.semester, enrollment.course?.school_year].filter(Boolean).join(' · ')}
                         </p>
                     </div>
                     <Button variant="outline" asChild>
@@ -81,6 +98,12 @@ export default function EnrollmentShow({ enrollment, documents }: Props) {
                                 <p className="text-muted-foreground text-xs">Year Level</p>
                                 <p className="mt-1 text-sm font-medium">{enrollment.year_level || '-'}</p>
                             </div>
+                            {enrollment.student_type && (
+                                <div>
+                                    <p className="text-muted-foreground text-xs">Student Type</p>
+                                    <p className="mt-1 text-sm font-medium">{enrollment.student_type}</p>
+                                </div>
+                            )}
                             <div>
                                 <p className="text-muted-foreground text-xs">Status</p>
                                 <p className="mt-1 text-sm font-medium">

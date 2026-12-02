@@ -22,9 +22,15 @@ class AcademicResourcesTest extends TestCase
             'course_name' => 'Biology',
             'course_description' => 'Introduction to biology.',
             'units' => 3,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
         ]);
 
-        $response->assertCreated()->assertJsonPath('course_code', 'BIO-101');
+        $response->assertCreated()
+            ->assertJsonPath('course_code', 'BIO-101')
+            ->assertJsonPath('year_level', '1st Year')
+            ->assertJsonPath('section', '1A')
+            ->assertJsonPath('school_year', '2026-2027');
         $courseId = $response->json('id');
 
         $this->getJson(route('courses.show', $courseId))
@@ -39,27 +45,138 @@ class AcademicResourcesTest extends TestCase
         $this->assertDatabaseMissing('courses', ['id' => $courseId]);
     }
 
-    public function test_course_index_lists_selected_fields_with_latest_course_first(): void
+    public function test_course_index_sorts_by_year_level_then_course_name(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         Course::factory()->create([
-            'course_code' => 'OLD-101',
-            'created_at' => now()->subDay(),
+            'course_code' => 'BIO-101',
+            'course_name' => 'Biology',
+            'year_level' => '2nd Year',
         ]);
-        $latestCourse = Course::factory()->create([
-            'course_code' => 'NEW-101',
-            'created_at' => now(),
+        $firstCourse = Course::factory()->create([
+            'course_code' => 'ZOO-101',
+            'course_name' => 'Zoology',
+            'year_level' => '1st Year',
+        ]);
+        $secondCourse = Course::factory()->create([
+            'course_code' => 'ART-101',
+            'course_name' => 'Art',
+            'year_level' => '1st Year',
         ]);
 
         $this->get(route('courses.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('admin-dashboard/course/index')
-                ->has('courses.data', 2)
-                ->where('courses.data.0.id', $latestCourse->id)
-                ->where('courses.data.0.course_code', 'NEW-101')
-                ->where('courses.data.0.course_name', $latestCourse->course_name)
-                ->where('courses.data.0.course_description', $latestCourse->course_description)
-                ->where('courses.data.0.units', $latestCourse->units));
+                ->has('courses.data', 3)
+                ->where('courses.data.0.id', $secondCourse->id)
+                ->where('courses.data.1.id', $firstCourse->id)
+                ->where('courses.data.2.course_code', 'BIO-101')
+                ->where('courses.data.0.year_level', '1st Year')
+                ->where('courses.data.0.section', $secondCourse->section)
+                ->where('courses.data.0.school_year', $secondCourse->school_year));
+    }
+
+    public function test_sections_increment_per_course_year_and_school_year(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $payload = [
+            'course_code' => 'BSCS',
+            'course_name' => 'Computer Science',
+            'course_description' => 'Computer science program.',
+            'units' => 3,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
+        ];
+
+        $first = $this->postJson(route('courses.store'), $payload)->assertCreated()->json();
+        $second = $this->postJson(route('courses.store'), $payload)->assertCreated()->json();
+        $nextOffering = $this->postJson(route('courses.store'), $payload)->assertCreated()->json();
+        $nextSchoolYear = $this->postJson(route('courses.store'), [
+            ...$payload,
+            'school_year' => '2027-2028',
+        ])->assertCreated()->json();
+        $secondYear = $this->postJson(route('courses.store'), [
+            ...$payload,
+            'year_level' => '2nd Year',
+        ])->assertCreated()->json();
+
+        $this->assertSame('1A', $first['section']);
+        $this->assertSame('1B', $second['section']);
+        $this->assertSame('1C', $nextOffering['section']);
+        $this->assertSame('1A', $nextSchoolYear['section']);
+        $this->assertSame('2A', $secondYear['section']);
+    }
+
+    public function test_section_sequence_continues_after_z(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $payload = [
+            'course_code' => 'BSCS',
+            'course_name' => 'Computer Science',
+            'course_description' => 'Computer science program.',
+            'units' => 3,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
+        ];
+        $lastSection = null;
+
+        for ($index = 0; $index < 27; $index++) {
+            $lastSection = $this->postJson(route('courses.store'), $payload)
+                ->assertCreated()
+                ->json('section');
+        }
+
+        $this->assertSame('1AA', $lastSection);
+    }
+
+    public function test_course_update_reassigns_section_when_academic_group_changes(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $course = Course::factory()->create([
+            'course_code' => 'BSCS',
+            'year_level' => '1st Year',
+            'section' => '1A',
+        ]);
+        Course::factory()->create([
+            'course_code' => 'BSCS',
+            'year_level' => '2nd Year',
+            'section' => '2A',
+        ]);
+
+        $this->putJson(route('courses.update', $course), [
+            'course_code' => 'BSCS',
+            'course_name' => $course->course_name,
+            'course_description' => $course->course_description,
+            'units' => $course->units,
+            'year_level' => '2nd Year',
+            'school_year' => $course->school_year,
+        ])
+            ->assertOk()
+            ->assertJsonPath('section', '2B');
+    }
+
+    public function test_legacy_course_can_be_configured_and_gets_a_section(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $course = Course::factory()->create([
+            'year_level' => null,
+            'section' => null,
+            'school_year' => null,
+        ]);
+
+        $this->putJson(route('courses.update', $course), [
+            'course_code' => 'BSCS',
+            'course_name' => $course->course_name,
+            'course_description' => $course->course_description,
+            'units' => $course->units,
+            'year_level' => '3rd Year',
+            'school_year' => '2026-2027',
+        ])
+            ->assertOk()
+            ->assertJsonPath('year_level', '3rd Year')
+            ->assertJsonPath('section', '3A');
     }
 
     public function test_course_with_enrollments_cannot_be_deleted(): void
@@ -178,6 +295,8 @@ class AcademicResourcesTest extends TestCase
             'course_name' => 'Biology',
             'course_description' => 'Introduction to biology.',
             'units' => 99,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
         ])->assertCreated()
             ->assertJsonPath('units', 99);
 
@@ -186,6 +305,8 @@ class AcademicResourcesTest extends TestCase
             'course_name' => 'Biology II',
             'course_description' => 'Introduction to biology.',
             'units' => 100,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('units');
 
@@ -200,6 +321,22 @@ class AcademicResourcesTest extends TestCase
             'units' => 99,
         ])->assertOk()
             ->assertJsonPath('units', 99);
+    }
+
+    public function test_course_requires_a_consecutive_school_year_range(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->postJson(route('courses.store'), [
+            'course_code' => 'BIO-101',
+            'course_name' => 'Biology',
+            'course_description' => 'Introduction to biology.',
+            'units' => 3,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2017',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('school_year');
     }
 
     public function test_admin_cannot_create_students(): void
@@ -262,6 +399,11 @@ class AcademicResourcesTest extends TestCase
             'student_email' => $user->email,
             'student_phone' => null,
             'student_address' => '10 Main Street',
+            'student_region' => 'NCR',
+            'student_province' => null,
+            'student_city' => 'Quezon City',
+            'student_barangay' => 'Bagong Pag-asa',
+            'student_postal_code' => '1105',
             'student_gender' => 'Female',
             'student_birthdate' => '2005-03-15',
             'student_place_of_birth' => 'Manila, Philippines',

@@ -30,11 +30,15 @@ class EnrollmentService
                 ? $student->enrollments()->withStatus('Pending')->count()
                 : 0,
             'currentCourses' => $currentCourses->map(fn (Enrollment $enrollment) => [
-                'id' => $enrollment->course?->id,
+                'id' => $enrollment->id,
                 'code' => $enrollment->course?->course_code,
+                'section' => $enrollment->course?->section,
                 'name' => $enrollment->course?->course_name ?? 'Course unavailable',
                 'units' => $enrollment->course?->units,
-            ])->unique('id')->values(),
+                'yearLevel' => $enrollment->course?->year_level,
+                'semester' => $enrollment->semester,
+                'schoolYear' => $enrollment->course?->school_year,
+            ])->values(),
             'recentActivities' => $recentEnrollments->map(fn (Enrollment $enrollment) => [
                 'id' => $enrollment->id,
                 'courseName' => $enrollment->course?->course_name ?? 'Course unavailable',
@@ -50,7 +54,10 @@ class EnrollmentService
         return $student
             ? $student->enrollments()
                 ->active()
-                ->pluck('enrollment_status', 'course_id')
+                ->get(['course_id', 'semester', 'enrollment_status'])
+                ->mapWithKeys(fn (Enrollment $enrollment): array => [
+                    $enrollment->course_id.':'.($enrollment->semester ?? '') => $enrollment->enrollment_status,
+                ])
             : collect();
     }
 
@@ -58,10 +65,11 @@ class EnrollmentService
         int $userId,
         int $courseId,
         string $yearLevel,
+        ?string $studentType,
+        string $semester,
         array $documents = [],
-    ): Enrollment|false|null
-    {
-        return DB::transaction(function () use ($userId, $courseId, $yearLevel, $documents): Enrollment|false|null {
+    ): Enrollment|false|null {
+        return DB::transaction(function () use ($userId, $courseId, $yearLevel, $studentType, $semester, $documents): Enrollment|false|null {
             $student = Student::forUser($userId)->lockForUpdate()->first();
 
             if (! $student) {
@@ -71,6 +79,7 @@ class EnrollmentService
             $alreadyEnrolled = $student->enrollments()
                 ->forCourse($courseId)
                 ->active()
+                ->where('semester', $semester)
                 ->exists();
 
             if ($alreadyEnrolled) {
@@ -97,6 +106,8 @@ class EnrollmentService
                 'course_id' => $courseId,
                 'enrollment_date' => now(),
                 'year_level' => $yearLevel,
+                'student_type' => $studentType,
+                'semester' => $semester,
                 'document_1_path' => $documentPaths['document_1_path'] ?? null,
                 'document_2_path' => $documentPaths['document_2_path'] ?? null,
                 'document_3_path' => $documentPaths['document_3_path'] ?? null,

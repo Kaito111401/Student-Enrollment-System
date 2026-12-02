@@ -10,6 +10,7 @@ use App\Services\Student\StudentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,7 +34,7 @@ class EnrollmentController extends Controller
 
         abort_if($enrollment === null, 404);
 
-        $documents = collect($this->documentLabels($enrollment->year_level))
+        $documents = collect($this->documentLabels($enrollment->year_level, $enrollment->student_type))
             ->filter(fn (string $label, string $field) => filled($enrollment->{$field.'_path'}))
             ->map(fn (string $label, string $field) => [
                 'field' => $field,
@@ -78,9 +79,11 @@ class EnrollmentController extends Controller
 
         abort_if($currentEnrollment === null, 404);
 
-        $allowedDocuments = $currentEnrollment->year_level === '1st Year'
-            ? ['document_1', 'document_2', 'document_3', 'picture_2x2']
-            : ['document_1', 'document_2', 'picture_2x2'];
+        $allowedDocuments = $currentEnrollment->student_type === 'Continuing'
+            ? ['picture_2x2']
+            : ($currentEnrollment->year_level === '1st Year' || $currentEnrollment->student_type === 'Transferee'
+                ? ['document_1', 'document_2', 'document_3', 'picture_2x2']
+                : ['document_1', 'document_2', 'picture_2x2']);
 
         abort_unless(in_array($document, $allowedDocuments, true), 404);
         abort_unless(
@@ -138,8 +141,19 @@ class EnrollmentController extends Controller
                 ->with('error', 'Set up your student profile before enrolling in a course.');
         }
 
+        if (! $this->hasAcademicDetails($course)) {
+            return redirect()
+                ->route('student.courses.index')
+                ->with('error', 'This course is not available for enrollment until an administrator sets its academic details.');
+        }
+
+        $validated = $request->validate([
+            'semester' => ['sometimes', 'nullable', Rule::in(['1st Semester', '2nd Semester'])],
+        ]);
+
         return Inertia::render('student-dashboard/enrollment/create', [
             'course' => $course,
+            'semester' => $validated['semester'] ?? '',
         ]);
     }
 
@@ -151,15 +165,25 @@ class EnrollmentController extends Controller
                 ->with('error', 'Set up your student profile before enrolling in a course.');
         }
 
+        $yearLevel = $course->year_level;
+
+        if (! \is_string($yearLevel) || ! $this->hasAcademicDetails($course)) {
+            return redirect()
+                ->route('student.courses.index')
+                ->with('error', 'This course is not available for enrollment until an administrator sets its academic details.');
+        }
+
         $validated = $request->validated();
 
         $enrollment = $this->studentService->enrollStudentInCourse(
             $request->user()->id,
             (int) $course->getKey(),
-            $validated['year_level'],
+            $yearLevel,
+            $validated['student_type'] ?? null,
+            $validated['semester'],
             [
-                'document_1' => $validated['document_1'],
-                'document_2' => $validated['document_2'],
+                'document_1' => $validated['document_1'] ?? null,
+                'document_2' => $validated['document_2'] ?? null,
                 'document_3' => $validated['document_3'] ?? null,
                 'picture_2x2' => $validated['picture_2x2'],
             ],
@@ -182,22 +206,44 @@ class EnrollmentController extends Controller
             ->with('success', 'Your enrollment request has been submitted.');
     }
 
+    private function hasAcademicDetails(Course $course): bool
+    {
+        return \is_string($course->year_level)
+            && \is_string($course->section)
+            && \is_string($course->school_year);
+    }
+
     /**
      * @return array<string, string>
      */
-    private function documentLabels(?string $yearLevel): array
+    private function documentLabels(?string $yearLevel, ?string $studentType): array
     {
-        return $yearLevel === '1st Year'
-            ? [
-                'document_1' => 'Form 137 / Senior High Report Card',
-                'document_2' => 'Birth Certificate',
-                'document_3' => 'Document 3',
-                'picture_2x2' => '2x2 Picture',
-            ]
-            : [
-                'document_1' => 'Document 1',
-                'document_2' => 'Document 2',
+        if ($studentType === 'Transferee') {
+            return [
+                'document_1' => 'Official Transcript of Records (TOR) / Certified Copy of Grades',
+                'document_2' => 'Honorable Dismissal / Certificate of Transfer Credentials',
+                'document_3' => 'Certificate of Good Moral Character',
                 'picture_2x2' => '2x2 Picture',
             ];
+        }
+
+        if ($yearLevel === '1st Year' && ($studentType === 'Freshman' || $studentType === null)) {
+            return [
+                'document_1' => 'Form 137 / Senior High Report Card',
+                'document_2' => 'Birth Certificate',
+                'document_3' => 'Certificate of Good Moral Character',
+                'picture_2x2' => '2x2 Picture',
+            ];
+        }
+
+        if ($studentType === 'Continuing') {
+            return ['picture_2x2' => '2x2 Picture'];
+        }
+
+        return [
+            'document_1' => 'Document 1',
+            'document_2' => 'Document 2',
+            'picture_2x2' => '2x2 Picture',
+        ];
     }
 }

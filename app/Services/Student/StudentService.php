@@ -17,6 +17,11 @@ class StudentService
         'student_email',
         'student_phone',
         'student_address',
+        'student_region',
+        'student_province',
+        'student_city',
+        'student_barangay',
+        'student_postal_code',
         'student_gender',
         'student_place_of_birth',
         'student_nationality',
@@ -69,13 +74,15 @@ class StudentService
         ];
     }
 
-    public function getStudentCoursePageData(int $userId): array
+    public function getStudentCoursePageData(int $userId, array $filters): array
     {
         $student = $this->getStudentForUser($userId);
 
         return [
-            'courses' => $this->courseService->paginateStudentPortalCourses(),
+            'courses' => $this->courseService->paginateStudentPortalCourses($filters),
             'activeEnrollments' => $this->enrollmentService->getActiveEnrollments($student),
+            'availableSchoolYears' => $this->courseService->getAvailableSchoolYears(),
+            'filters' => $filters,
             'hasStudentProfile' => $student !== null,
         ];
     }
@@ -84,6 +91,8 @@ class StudentService
         int $userId,
         int $courseId,
         string $yearLevel,
+        ?string $studentType,
+        string $semester,
         array $documents = [],
     ): Enrollment|false|null
     {
@@ -91,6 +100,8 @@ class StudentService
             $userId,
             $courseId,
             $yearLevel,
+            $studentType,
+            $semester,
             $documents,
         );
     }

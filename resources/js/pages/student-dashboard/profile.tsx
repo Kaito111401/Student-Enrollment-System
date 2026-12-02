@@ -2,6 +2,7 @@ import HeadingSmall from '@/components/heading-small';
 import { getPhilippinePhoneDigits } from '@/components/philippine-phone-input';
 import {
     confirmStudentBirthdate,
+    confirmMatchingStudentGuardianPhone,
     formatStudentPhoneFields,
     StudentDetailsFields,
     type StudentDetailsData,
@@ -45,6 +46,11 @@ export default function StudentProfile({ student, countries, religions }: Props)
         student_email: student?.student_email ?? auth.user.email,
         student_phone: getPhilippinePhoneDigits(student?.student_phone),
         student_address: student?.student_address ?? '',
+        student_region: student?.student_region ?? '',
+        student_province: student?.student_province ?? '',
+        student_city: student?.student_city ?? '',
+        student_barangay: student?.student_barangay ?? '',
+        student_postal_code: student?.student_postal_code ?? '',
         student_gender: student?.student_gender ?? '',
         student_birthdate: student?.student_birthdate ?? '',
         student_place_of_birth: student?.student_place_of_birth ?? '',
@@ -58,6 +64,7 @@ export default function StudentProfile({ student, countries, religions }: Props)
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
+        if (!confirmMatchingStudentGuardianPhone(data.student_phone, data.student_guardian_phone)) return;
         if (!confirmStudentBirthdate(data.student_birthdate)) return;
 
         transform((formData) => formatStudentPhoneFields(formData));

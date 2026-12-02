@@ -1,4 +1,5 @@
 import { formatPhilippinePhoneNumber, PhilippinePhoneInput } from '@/components/philippine-phone-input';
+import { PhilippineAddressFields } from '@/components/philippine-address-fields';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useMemo } from 'react';
@@ -10,6 +11,11 @@ export type StudentDetailsData = {
     student_email: string;
     student_phone: string;
     student_address: string;
+    student_region: string;
+    student_province: string;
+    student_city: string;
+    student_barangay: string;
+    student_postal_code: string;
     student_gender: string;
     student_birthdate: string;
     student_place_of_birth: string;
@@ -101,79 +107,100 @@ export function StudentDetailsFields({ data, setData, errors, countries, religio
     return (
         <div className="grid gap-5 sm:grid-cols-2">
             {fields.map((field) => (
-                <div key={field.name} className="space-y-2">
-                    <Label htmlFor={field.name}>{field.label}</Label>
-                    {field.name === 'student_phone' || field.name === 'student_guardian_phone' ? (
-                        <PhilippinePhoneInput
-                            id={field.name}
-                            value={data[field.name]}
-                            onChange={(value) => setData(field.name, value)}
-                            error={errors[field.name]}
-                        />
-                    ) : field.name === 'student_gender' ? (
-                        <select
-                            id={field.name}
-                            value={data.student_gender}
-                            onChange={(event) => setData('student_gender', event.target.value)}
-                            required={field.required}
-                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                        >
-                            <option value="">Select a gender</option>
-                            {studentGenderOptions.map((gender) => (
-                                <option key={gender} value={gender}>
-                                    {gender}
-                                </option>
-                            ))}
-                        </select>
-                    ) : field.name === 'student_nationality' || field.name === 'student_second_nationality' ? (
-                        <select
-                            id={field.name}
-                            value={data[field.name]}
-                            onChange={(event) => setData(field.name, event.target.value)}
-                            required={field.required}
-                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                        >
-                            <option value="">{field.name === 'student_nationality' ? 'Select a nationality' : 'No second nationality'}</option>
-                            {countryOptions.map(([code, name]) => (
-                                <option key={code} value={code}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                    ) : field.name === 'student_religion' ? (
-                        <select
-                            id={field.name}
-                            value={data.student_religion}
-                            onChange={(event) => setData('student_religion', event.target.value)}
-                            required={field.required}
-                            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
-                        >
-                            <option value="">Select a religion</option>
-                            {religions.map((religion) => (
-                                <option key={religion} value={religion}>
-                                    {religion}
-                                </option>
-                            ))}
-                        </select>
-                    ) : (
-                        <Input
-                            id={field.name}
-                            type={field.type ?? 'text'}
-                            value={data[field.name]}
-                            onChange={(event) => setData(field.name, event.target.value)}
-                            required={field.required}
-                            placeholder={field.placeholder}
-                            maxLength={field.name === 'student_place_of_birth' ? 255 : undefined}
-                            min={field.name === 'student_birthdate' ? getEarliestBirthdate() : undefined}
-                            max={field.name === 'student_birthdate' ? getLatestBirthdate() : undefined}
-                        />
-                    )}
-                    {field.name !== 'student_phone' && field.name !== 'student_guardian_phone' && errors[field.name] && (
-                        <p className="text-destructive text-sm">{errors[field.name]}</p>
-                    )}
-                </div>
+                field.name === 'student_address' ? (
+                    <PhilippineAddressFields
+                        key={field.name}
+                        data={data}
+                        setData={(name, value) => setData(name, value)}
+                        errors={errors}
+                    />
+                ) : (
+                    <div key={field.name} className="space-y-2">
+                        <Label htmlFor={field.name}>{field.label}</Label>
+                        {field.name === 'student_phone' || field.name === 'student_guardian_phone' ? (
+                            <PhilippinePhoneInput
+                                id={field.name}
+                                value={data[field.name]}
+                                onChange={(value) => setData(field.name, value)}
+                                error={errors[field.name]}
+                            />
+                        ) : field.name === 'student_gender' ? (
+                            <select
+                                id={field.name}
+                                value={data.student_gender}
+                                onChange={(event) => setData('student_gender', event.target.value)}
+                                required={field.required}
+                                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                            >
+                                <option value="">Select a gender</option>
+                                {studentGenderOptions.map((gender) => (
+                                    <option key={gender} value={gender}>
+                                        {gender}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : field.name === 'student_nationality' || field.name === 'student_second_nationality' ? (
+                            <select
+                                id={field.name}
+                                value={data[field.name]}
+                                onChange={(event) => setData(field.name, event.target.value)}
+                                required={field.required}
+                                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                            >
+                                <option value="">{field.name === 'student_nationality' ? 'Select a nationality' : 'No second nationality'}</option>
+                                {countryOptions.map(([code, name]) => (
+                                    <option key={code} value={code}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : field.name === 'student_religion' ? (
+                            <select
+                                id={field.name}
+                                value={data.student_religion}
+                                onChange={(event) => setData('student_religion', event.target.value)}
+                                required={field.required}
+                                className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm"
+                            >
+                                <option value="">Select a religion</option>
+                                {religions.map((religion) => (
+                                    <option key={religion} value={religion}>
+                                        {religion}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <Input
+                                id={field.name}
+                                type={field.type ?? 'text'}
+                                value={data[field.name]}
+                                onChange={(event) => setData(field.name, event.target.value)}
+                                required={field.required}
+                                placeholder={field.placeholder}
+                                maxLength={field.name === 'student_place_of_birth' ? 255 : undefined}
+                                min={field.name === 'student_birthdate' ? getEarliestBirthdate() : undefined}
+                                max={field.name === 'student_birthdate' ? getLatestBirthdate() : undefined}
+                            />
+                        )}
+                        {field.name !== 'student_phone' && field.name !== 'student_guardian_phone' && errors[field.name] && (
+                            <p className="text-destructive text-sm">{errors[field.name]}</p>
+                        )}
+                    </div>
+                )
             ))}
         </div>
+    );
+}
+
+export function confirmMatchingStudentGuardianPhone(studentPhone: string, guardianPhone: string): boolean {
+    const studentDigits = studentPhone.replace(/\D/g, '');
+    const guardianDigits = guardianPhone.replace(/\D/g, '');
+
+    return (
+        studentDigits.length !== 10 ||
+        guardianDigits.length !== 10 ||
+        studentDigits !== guardianDigits ||
+        window.confirm('The guardian phone number matches the student phone number. Is this correct?')
     );
 }
 

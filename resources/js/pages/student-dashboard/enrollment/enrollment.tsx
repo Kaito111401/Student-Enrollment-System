@@ -36,9 +36,15 @@ export default function EnrollmentIndex({ enrollments }: Props) {
                                     <div>
                                         <p className="font-semibold">{enrollment.course?.course_name ?? 'Course unavailable'}</p>
                                         <p className="text-muted-foreground mt-1 text-sm">
-                                            {enrollment.course?.course_code ?? '-'} · Requested{' '}
+                                            {enrollment.course?.course_code ?? '-'}
+                                            {enrollment.course?.section ? ` ${enrollment.course.section}` : ''} · Requested{' '}
                                             {new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(enrollment.enrollment_date))}
                                         </p>
+                                        {(enrollment.semester || enrollment.course?.school_year) && (
+                                            <p className="text-muted-foreground mt-1 text-xs">
+                                                {[enrollment.semester, enrollment.course?.school_year].filter(Boolean).join(' · ')}
+                                            </p>
+                                        )}
                                         {enrollment.review_note && (
                                             <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
                                                 <span className="font-medium">Modification requested:</span> {enrollment.review_note}

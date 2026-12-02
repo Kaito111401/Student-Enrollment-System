@@ -32,24 +32,23 @@ class StudentEnrollmentDocumentsRequest extends FormRequest
     {
         $documentRules = ['nullable', 'file', 'mimes:pdf', 'extensions:pdf', 'max:10240'];
         $pictureRules = ['nullable', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:10240'];
-        $isFirstYear = $this->enrollment?->year_level === '1st Year';
+        $isContinuing = $this->enrollment?->student_type === 'Continuing';
+        $requiresThirdDocument = in_array($this->enrollment?->student_type, ['Freshman', 'Transferee'], true)
+            || ($this->enrollment?->year_level === '1st Year' && $this->enrollment?->student_type === null);
 
         return [
-            'document_1' => [
-                'required_without_all:document_2,document_3,picture_2x2',
-                ...$documentRules,
-            ],
-            'document_2' => [
-                'required_without_all:document_1,document_3,picture_2x2',
-                ...$documentRules,
-            ],
-            'document_3' => $isFirstYear
+            'document_1' => $isContinuing
+                ? ['prohibited']
+                : ['required_without_all:document_2,document_3,picture_2x2', ...$documentRules],
+            'document_2' => $isContinuing
+                ? ['prohibited']
+                : ['required_without_all:document_1,document_3,picture_2x2', ...$documentRules],
+            'document_3' => $requiresThirdDocument
                 ? ['required_without_all:document_1,document_2,picture_2x2', ...$documentRules]
                 : ['prohibited'],
-            'picture_2x2' => [
-                'required_without_all:document_1,document_2,document_3',
-                ...$pictureRules,
-            ],
+            'picture_2x2' => $isContinuing
+                ? ['required', ...$pictureRules]
+                : ['required_without_all:document_1,document_2,document_3', ...$pictureRules],
         ];
     }
 }

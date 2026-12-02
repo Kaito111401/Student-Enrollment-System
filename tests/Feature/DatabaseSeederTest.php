@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Student;
+use Database\Seeders\CourseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,7 +30,46 @@ class DatabaseSeederTest extends TestCase
         $this->seed();
 
         $this->assertDatabaseCount('students', 5);
-        $this->assertDatabaseCount('courses', 5);
+        $this->assertDatabaseCount('courses', 72);
         $this->assertDatabaseCount('users', 5);
+
+        foreach ([
+            'BSCS' => 'Bachelor of Science in Computer Science',
+            'BSIS' => 'Bachelor of Science in Information Systems',
+            'BSCRIM' => 'Bachelor of Science in Criminology',
+            'BSPSYCH' => 'Bachelor of Science in Psychology',
+            'BSTM' => 'Bachelor of Science in Tourism Management',
+            'BSMLS' => 'Bachelor of Science in Medical Laboratory Science',
+        ] as $courseCode => $courseName) {
+            $this->assertDatabaseHas('courses', [
+                'course_code' => $courseCode,
+                'course_name' => $courseName,
+                'year_level' => '1st Year',
+                'section' => '1A',
+                'school_year' => '2026-2027',
+            ]);
+
+            $this->assertSame(12, Course::query()->where('course_code', $courseCode)->count());
+
+            foreach ([
+                '1st Year' => ['1A', '1B', '1C'],
+                '2nd Year' => ['2A', '2B', '2C'],
+                '3rd Year' => ['3A', '3B', '3C'],
+                '4th Year' => ['4A', '4B', '4C'],
+            ] as $yearLevel => $sections) {
+                $this->assertSame(
+                    $sections,
+                    Course::query()
+                        ->where('course_code', $courseCode)
+                        ->where('year_level', $yearLevel)
+                        ->orderBy('section')
+                        ->pluck('section')
+                        ->all(),
+                );
+            }
+        }
+
+        $this->seed(CourseSeeder::class);
+        $this->assertDatabaseCount('courses', 72);
     }
 }

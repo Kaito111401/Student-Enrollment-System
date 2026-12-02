@@ -18,6 +18,8 @@ export default function EditCourse({ course }: Props) {
         course_name: course.course_name,
         course_description: course.course_description ?? '',
         units: String(course.units),
+        year_level: course.year_level ?? '',
+        school_year: course.school_year ?? '',
     });
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -98,6 +100,45 @@ export default function EditCourse({ course }: Props) {
 
                             {errors.units && <p className="text-destructive text-sm">{errors.units}</p>}
                         </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="year_level">Year Level</Label>
+                            <select
+                                id="year_level"
+                                value={data.year_level}
+                                onChange={(event) => setData('year_level', event.target.value)}
+                                required
+                                className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                            >
+                                <option value="" disabled>
+                                    Select year level
+                                </option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                            </select>
+                            {errors.year_level && <p className="text-destructive text-sm">{errors.year_level}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="school_year">School Year</Label>
+                            <Input
+                                id="school_year"
+                                value={data.school_year}
+                                onChange={(event) => setData('school_year', event.target.value)}
+                                placeholder="2026-2027"
+                                pattern="[0-9]{4}-[0-9]{4}"
+                                maxLength={9}
+                                required
+                            />
+                            {errors.school_year && <p className="text-destructive text-sm">{errors.school_year}</p>}
+                        </div>
+
+                        <p className="text-muted-foreground text-sm">
+                            Current section: {course.section ?? 'not assigned'}. It will be reassigned automatically if the course, year level, or
+                            school year changes.
+                        </p>
 
                         {/* Actions */}
                         <div className="flex justify-end gap-3">

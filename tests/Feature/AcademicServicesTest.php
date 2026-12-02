@@ -71,6 +71,8 @@ class AcademicServicesTest extends TestCase
             'course_name' => ' <i>Computer Science</i> ',
             'course_description' => ' <strong>Programming fundamentals</strong> ',
             'units' => 3,
+            'year_level' => '1st Year',
+            'school_year' => '2026-2027',
         ]);
 
         $this->assertSame('CS-101', $course->course_code);

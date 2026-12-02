@@ -19,7 +19,11 @@ class StudentPortalTest extends TestCase
     {
         $user = User::factory()->create();
         $student = Student::factory()->create(['user_id' => $user->id]);
-        $course = Course::factory()->create();
+        $course = Course::factory()->create([
+            'course_code' => 'BSCS',
+            'year_level' => '2nd Year',
+            'section' => '2A',
+        ]);
         $otherStudent = Student::factory()->create();
         $otherCourse = Course::factory()->create();
 
@@ -58,19 +62,35 @@ class StudentPortalTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create();
         $student = Student::factory()->create(['user_id' => $user->id]);
-        $course = Course::factory()->create();
+        $course = Course::factory()->create([
+            'year_level' => '2nd Year',
+            'section' => '2A',
+        ]);
 
         $this->actingAs($user)
             ->get(route('student.courses.index'))
             ->assertInertia(fn ($page) => $page
                 ->component('student-dashboard/course/index')
                 ->has('courses.data', 1)
+                ->where('courses.data.0.id', $course->id)
                 ->where('hasStudentProfile', true));
 
+        $this->from(route('student.courses.enroll.create', $course))
+            ->post(route('student.courses.enroll', $course), [
+                'semester' => '1st Semester',
+                'student_type' => 'Transferee',
+                'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+                'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+                'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
+            ])
+            ->assertSessionHasErrors('document_3');
+
         $this->post(route('student.courses.enroll', $course), [
-            'year_level' => '2nd Year',
+            'semester' => '1st Semester',
+            'student_type' => 'Transferee',
             'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
             'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+            'document_3' => UploadedFile::fake()->createWithContent('document-3.pdf', '%PDF-1.4 document three'),
             'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
         ])
             ->assertRedirect(route('student.enrollments.index'));
@@ -83,10 +103,42 @@ class StudentPortalTest extends TestCase
             'course_id' => $course->id,
             'enrollment_status' => 'Pending',
             'year_level' => '2nd Year',
+            'student_type' => 'Transferee',
+            'semester' => '1st Semester',
         ]);
         Storage::disk('local')->assertExists($enrollment->document_1_path);
         Storage::disk('local')->assertExists($enrollment->document_2_path);
+        Storage::disk('local')->assertExists($enrollment->document_3_path);
         Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
+
+        $this->get(route('student.enrollments.show', $enrollment))
+            ->assertInertia(fn ($page) => $page
+                ->where('documents.0.label', 'Official Transcript of Records (TOR) / Certified Copy of Grades')
+                ->where('documents.1.label', 'Honorable Dismissal / Certificate of Transfer Credentials')
+                ->where('documents.2.label', 'Certificate of Good Moral Character'));
+    }
+
+    public function test_legacy_courses_are_hidden_from_students_until_academic_details_are_configured(): void
+    {
+        $user = User::factory()->create();
+        Student::factory()->create(['user_id' => $user->id]);
+        $legacyCourse = Course::factory()->create([
+            'year_level' => null,
+            'section' => null,
+            'semester' => null,
+            'school_year' => null,
+        ]);
+        $availableCourse = Course::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('student.courses.index'))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 1)
+                ->where('courses.data.0.id', $availableCourse->id));
+
+        $this->get(route('student.courses.enroll.create', $legacyCourse))
+            ->assertRedirect(route('student.courses.index'))
+            ->assertSessionHas('error');
     }
 
     public function test_student_enrollment_rejects_unsupported_document_image_formats(): void
@@ -98,82 +150,258 @@ class StudentPortalTest extends TestCase
         $this->actingAs($user)
             ->from(route('student.courses.enroll.create', $course))
             ->post(route('student.courses.enroll', $course), [
-                'year_level' => '2nd Year',
+                'semester' => '1st Semester',
                 'document_1' => UploadedFile::fake()->image('document-1.jpg'),
                 'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
                 'picture_2x2' => UploadedFile::fake()->image('picture.gif'),
             ])
-                ->assertSessionHasErrors(['document_1', 'picture_2x2']);
+            ->assertSessionHasErrors(['document_1', 'picture_2x2']);
 
         $this->assertDatabaseCount('enrollments', 0);
     }
 
     public function test_first_year_requires_three_pdf_documents_and_a_supported_picture(): void
     {
-            Storage::fake('local');
-            $user = User::factory()->create();
-            $student = Student::factory()->create(['user_id' => $user->id]);
-            $course = Course::factory()->create();
-            $documents = [
-                'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
-                'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
-                'picture_2x2' => UploadedFile::fake()->image('picture.png'),
-            ];
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $course = Course::factory()->create();
+        $documents = [
+            'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+            'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+            'picture_2x2' => UploadedFile::fake()->image('picture.png'),
+        ];
+
+        $this->actingAs($user)
+            ->from(route('student.courses.enroll.create', $course))
+            ->post(route('student.courses.enroll', $course), [
+                'semester' => '1st Semester',
+                'student_type' => 'Freshman',
+                ...$documents,
+            ])
+            ->assertSessionHasErrors('document_3');
+
+        $this->assertDatabaseCount('enrollments', 0);
+
+        $this->post(route('student.courses.enroll', $course), [
+            'semester' => '1st Semester',
+            'student_type' => 'Freshman',
+            ...$documents,
+            'document_3' => UploadedFile::fake()->createWithContent('document-3.pdf', '%PDF-1.4 document three'),
+        ])->assertRedirect(route('student.enrollments.index'));
+
+        $enrollment = Enrollment::query()->sole();
+        $this->assertSame($student->id, $enrollment->student_id);
+        Storage::disk('local')->assertExists($enrollment->document_3_path);
+        Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
+
+        $this->get(route('student.enrollments.show', $enrollment))
+            ->assertInertia(fn ($page) => $page
+                ->where('documents.2.label', 'Certificate of Good Moral Character'));
+    }
+
+    public function test_first_year_transferees_upload_transfer_documents(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        Student::factory()->create(['user_id' => $user->id]);
+        $course = Course::factory()->create(['year_level' => '1st Year']);
+
+        $this->actingAs($user)
+            ->post(route('student.courses.enroll', $course), [
+                'semester' => '1st Semester',
+                'student_type' => 'Transferee',
+                'document_1' => UploadedFile::fake()->createWithContent('tor.pdf', '%PDF-1.4 transcript'),
+                'document_2' => UploadedFile::fake()->createWithContent('dismissal.pdf', '%PDF-1.4 credentials'),
+                'document_3' => UploadedFile::fake()->createWithContent('moral.pdf', '%PDF-1.4 moral certificate'),
+                'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
+            ])
+            ->assertRedirect(route('student.enrollments.index'));
+
+        $enrollment = Enrollment::query()->sole();
+        $this->assertSame('Transferee', $enrollment->student_type);
+
+        $this->get(route('student.enrollments.show', $enrollment))
+            ->assertInertia(fn ($page) => $page
+                ->where('documents.0.label', 'Official Transcript of Records (TOR) / Certified Copy of Grades')
+                ->where('documents.1.label', 'Honorable Dismissal / Certificate of Transfer Credentials')
+                ->where('documents.2.label', 'Certificate of Good Moral Character'));
+    }
+
+    public function test_continuing_students_in_years_two_through_four_only_upload_a_picture(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        Student::factory()->create(['user_id' => $user->id]);
+
+        foreach (['2nd Year', '3rd Year', '4th Year'] as $yearLevel) {
+            $course = Course::factory()->create([
+                'year_level' => $yearLevel,
+                'section' => (string) (array_search($yearLevel, ['1st Year', '2nd Year', '3rd Year', '4th Year'], true) + 1).'A',
+            ]);
 
             $this->actingAs($user)
                 ->from(route('student.courses.enroll.create', $course))
                 ->post(route('student.courses.enroll', $course), [
-                    'year_level' => '1st Year',
-                    ...$documents,
+                    'semester' => '1st Semester',
+                    'student_type' => 'Continuing',
                 ])
-                ->assertSessionHasErrors('document_3');
+                ->assertSessionHasErrors('picture_2x2');
 
-            $this->assertDatabaseCount('enrollments', 0);
+            $this->actingAs($user)
+                ->from(route('student.courses.enroll.create', $course))
+                ->post(route('student.courses.enroll', $course), [
+                    'semester' => '1st Semester',
+                    'student_type' => 'Continuing',
+                    'document_1' => UploadedFile::fake()->createWithContent('unexpected.pdf', '%PDF-1.4 unexpected'),
+                    'picture_2x2' => UploadedFile::fake()->image('picture.jpeg'),
+                ])
+                ->assertSessionHasErrors('document_1');
+
+            $this->actingAs($user)
+                ->from(route('student.courses.enroll.create', $course))
+                ->post(route('student.courses.enroll', $course), [
+                    'semester' => '1st Semester',
+                    'picture_2x2' => UploadedFile::fake()->image('picture.jpeg'),
+                ])
+                ->assertSessionHasErrors('student_type');
 
             $this->post(route('student.courses.enroll', $course), [
-                'year_level' => '1st Year',
-                ...$documents,
-                'document_3' => UploadedFile::fake()->createWithContent('document-3.pdf', '%PDF-1.4 document three'),
-            ])->assertRedirect(route('student.enrollments.index'));
+                'semester' => '1st Semester',
+                'student_type' => 'Continuing',
+                'picture_2x2' => UploadedFile::fake()->image('picture.jpeg'),
+            ])
+                ->assertRedirect(route('student.enrollments.index'));
+        }
 
-            $enrollment = Enrollment::query()->sole();
-            $this->assertSame($student->id, $enrollment->student_id);
-            Storage::disk('local')->assertExists($enrollment->document_3_path);
-            Storage::disk('local')->assertExists($enrollment->picture_2x2_path);
+        $this->assertDatabaseCount('enrollments', 3);
+        $this->assertDatabaseHas('enrollments', [
+            'year_level' => '2nd Year',
+            'student_type' => 'Continuing',
+            'document_1_path' => null,
+            'document_2_path' => null,
+            'document_3_path' => null,
+        ]);
+        $this->assertDatabaseHas('enrollments', [
+            'year_level' => '3rd Year',
+            'student_type' => 'Continuing',
+            'document_1_path' => null,
+            'document_2_path' => null,
+            'document_3_path' => null,
+        ]);
+        $this->assertDatabaseHas('enrollments', [
+            'year_level' => '4th Year',
+            'student_type' => 'Continuing',
+            'document_1_path' => null,
+            'document_2_path' => null,
+            'document_3_path' => null,
+        ]);
+
+        $continuingEnrollment = Enrollment::query()->where('student_type', 'Continuing')->firstOrFail();
+        $this->post(route('student.enrollments.documents.update', $continuingEnrollment), [
+            'picture_2x2' => UploadedFile::fake()->image('replacement.jpeg'),
+        ])->assertRedirect(route('student.enrollments.show', $continuingEnrollment));
+
+        $this->post(route('student.enrollments.documents.update', $continuingEnrollment), [
+            'document_1' => UploadedFile::fake()->createWithContent('unexpected.pdf', '%PDF-1.4 unexpected'),
+            'picture_2x2' => UploadedFile::fake()->image('replacement.jpeg'),
+        ])->assertSessionHasErrors('document_1');
     }
 
-    public function test_second_third_and_fourth_year_enrollments_accept_two_pdfs_and_no_third_document(): void
+    public function test_course_search_filters_by_code_year_level_and_school_year_and_can_list_every_course(): void
     {
-            Storage::fake('local');
-            $user = User::factory()->create();
-            Student::factory()->create(['user_id' => $user->id]);
+        $user = User::factory()->create();
+        Student::factory()->create(['user_id' => $user->id]);
+        $matchingCourse = Course::factory()->create([
+            'course_code' => 'BSCS',
+            'year_level' => '1st Year',
+            'section' => '1A',
+            'school_year' => '2026-2027',
+        ]);
+        Course::factory()->create([
+            'course_code' => 'BSCS',
+            'year_level' => '2nd Year',
+            'section' => '2A',
+            'school_year' => '2026-2027',
+        ]);
+        Course::factory()->create([
+            'course_code' => 'BSIT',
+            'year_level' => '1st Year',
+            'section' => '1B',
+            'school_year' => '2027-2028',
+        ]);
 
-            foreach (['2nd Year', '3rd Year', '4th Year'] as $yearLevel) {
-                $course = Course::factory()->create();
+        $this->actingAs($user)
+            ->get(route('student.courses.index', [
+                'search' => 'bscs',
+                'year_level' => '1st Year',
+                'school_year' => '2026-2027',
+                'semester' => '2nd Semester',
+            ]))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 1)
+                ->where('courses.data.0.id', $matchingCourse->id)
+                ->where('filters.semester', '2nd Semester')
+                ->where('availableSchoolYears', ['2027-2028', '2026-2027']));
 
-                $this->actingAs($user)
-                    ->post(route('student.courses.enroll', $course), [
-                        'year_level' => $yearLevel,
-                        'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
-                        'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
-                        'picture_2x2' => UploadedFile::fake()->image('picture.jpeg'),
-                    ])
-                    ->assertRedirect(route('student.enrollments.index'));
-            }
+        $this->get(route('student.courses.index', [
+            'semester' => '2nd Semester',
+        ]))
+            ->assertInertia(fn ($page) => $page
+                ->has('courses.data', 3)
+                ->where('filters.semester', '2nd Semester'));
 
-            $this->assertDatabaseCount('enrollments', 3);
-            $this->assertDatabaseHas('enrollments', [
-                'year_level' => '2nd Year',
-                'document_3_path' => null,
-            ]);
-            $this->assertDatabaseHas('enrollments', [
-                'year_level' => '3rd Year',
-                'document_3_path' => null,
-            ]);
-            $this->assertDatabaseHas('enrollments', [
-                'year_level' => '4th Year',
-                'document_3_path' => null,
-            ]);
+        $this->get(route('student.courses.enroll.create', [
+            'course' => $matchingCourse->id,
+            'semester' => '2nd Semester',
+        ]))
+            ->assertInertia(fn ($page) => $page
+                ->component('student-dashboard/enrollment/create')
+                ->where('semester', '2nd Semester'));
+    }
+
+    public function test_students_can_enroll_again_in_a_course_for_a_different_semester(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $course = Course::factory()->create(['year_level' => '2nd Year']);
+        Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+            'enrollment_status' => 'Pending',
+            'year_level' => '2nd Year',
+            'semester' => '1st Semester',
+        ]);
+
+        $documents = [
+            'document_1' => UploadedFile::fake()->createWithContent('document-1.pdf', '%PDF-1.4 document one'),
+            'document_2' => UploadedFile::fake()->createWithContent('document-2.pdf', '%PDF-1.4 document two'),
+            'document_3' => UploadedFile::fake()->createWithContent('document-3.pdf', '%PDF-1.4 document three'),
+            'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
+        ];
+
+        $this->actingAs($user)
+            ->post(route('student.courses.enroll', $course), [
+                'semester' => '1st Semester',
+                'student_type' => 'Transferee',
+                ...$documents,
+            ])
+            ->assertRedirect(route('student.courses.index'))
+            ->assertSessionHas('error');
+
+        $this->post(route('student.courses.enroll', $course), [
+            'semester' => '2nd Semester',
+            'student_type' => 'Transferee',
+            ...$documents,
+        ])->assertRedirect(route('student.enrollments.index'));
+
+        $this->assertDatabaseCount('enrollments', 2);
+        $this->assertDatabaseHas('enrollments', [
+            'course_id' => $course->id,
+            'semester' => '2nd Semester',
+        ]);
     }
 
     public function test_student_can_check_own_enrollment_and_replace_requested_documents(): void
@@ -318,6 +546,11 @@ class StudentPortalTest extends TestCase
             'student_email' => $user->email,
             'student_phone' => '+639897898987',
             'student_address' => '10 Main Street',
+            'student_region' => 'NCR',
+            'student_province' => null,
+            'student_city' => 'Quezon City',
+            'student_barangay' => 'Bagong Pag-asa',
+            'student_postal_code' => '1105',
             'student_gender' => 'Female',
             'student_birthdate' => today()->subYears(18)->addDay()->toDateString(),
             'student_place_of_birth' => 'Manila, Philippines',
@@ -328,6 +561,18 @@ class StudentPortalTest extends TestCase
             'student_guardian_phone' => '+639123456789',
             'student_guardian_address' => '10 Main Street',
         ];
+
+        $payload['student_postal_code'] = '123';
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertSessionHasErrors('student_postal_code');
+        $payload['student_postal_code'] = '1105';
+
+        $payload['student_region'] = 'Central Luzon';
+        $payload['student_province'] = null;
+        $this->patch(route('student.profile.update'), $payload)
+            ->assertSessionHasErrors('student_province');
+        $payload['student_region'] = 'NCR';
+        $payload['student_province'] = null;
 
         $this->patch(route('student.profile.update'), $payload)
             ->assertSessionHasErrors('student_birthdate');
@@ -367,6 +612,10 @@ class StudentPortalTest extends TestCase
             'student_email' => 'alex.rivera@gmail.com',
             'student_firstname' => 'Anne-Marie',
             'student_place_of_birth' => 'Manila, Philippines',
+            'student_region' => 'NCR',
+            'student_city' => 'Quezon City',
+            'student_barangay' => 'Bagong Pag-asa',
+            'student_postal_code' => '1105',
             'student_nationality' => 'PH',
             'student_second_nationality' => 'US',
             'student_religion' => 'Christianity',

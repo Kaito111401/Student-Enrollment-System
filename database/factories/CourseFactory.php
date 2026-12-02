@@ -22,6 +22,9 @@ class CourseFactory extends Factory
             'course_name' => fake()->words(3, true),
             'course_description' => fake()->paragraph(),
             'units' => fake()->numberBetween(1, 6),
+            'year_level' => '1st Year',
+            'section' => '1A',
+            'school_year' => '2026-2027',
         ];
     }
 }

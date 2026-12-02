@@ -24,6 +24,9 @@ export default function CourseIndex({ courses }: Props) {
     const columns: LegacyColumnDef<Course, unknown>[] = [
         { accessorKey: 'course_code', header: 'Course Code' },
         { accessorKey: 'course_name', header: 'Course Name' },
+        { accessorKey: 'year_level', header: 'Year Level' },
+        { accessorKey: 'section', header: 'Section' },
+        { accessorKey: 'school_year', header: 'School Year' },
         { accessorKey: 'course_description', header: 'Description' },
         { accessorKey: 'units', header: 'Units' },
         {
