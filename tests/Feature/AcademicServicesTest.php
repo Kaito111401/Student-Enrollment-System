@@ -140,6 +140,7 @@ class AcademicServicesTest extends TestCase
             'cancelled_enrollments' => 1,
             'pending_enrollments' => 1,
         ], $enrollmentService->getEnrollmentStatistics());
+        $this->assertSame(1, $enrollmentService->getPendingCount());
 
         $dashboard = $dashboardService->getDashboardData();
         $this->assertSame(1, $dashboard['approvedCount']);

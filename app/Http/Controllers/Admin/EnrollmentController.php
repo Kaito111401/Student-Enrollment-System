@@ -22,7 +22,7 @@ class EnrollmentController extends Controller
         $status = ($validated['status'] ?? 'Pending') === 'All' ? null : 'Pending';
         $enrollmentId = isset($validated['enrollment_id']) ? (int) $validated['enrollment_id'] : null;
         $enrollments = $this->enrollmentService->paginateEnrollments(status: $status, enrollmentId: $enrollmentId);
-        $pendingCount = $this->enrollmentService->getEnrollmentStatistics()['pending_enrollments'];
+        $pendingCount = $this->enrollmentService->getPendingCount();
 
         return request()->expectsJson()
             ? response()->json($enrollments)

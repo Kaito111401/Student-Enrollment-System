@@ -3,8 +3,8 @@
 namespace App\Services\Admin;
 
 use App\Models\Enrollment;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class EnrollmentService
@@ -26,8 +26,7 @@ class EnrollmentService
         int $perPage = 10,
         ?string $status = null,
         ?int $enrollmentId = null,
-    ): LengthAwarePaginator
-    {
+    ): LengthAwarePaginator {
         return Enrollment::withStudentAndCourse()
             ->when($status !== null, fn ($query) => $query->withStatus($status))
             ->when($enrollmentId !== null, fn ($query) => $query->whereKey($enrollmentId))
@@ -105,12 +104,22 @@ class EnrollmentService
 
     public function getEnrollmentStatistics(): array
     {
+        $counts = Enrollment::query()
+            ->selectRaw('enrollment_status, COUNT(*) as aggregate')
+            ->groupBy('enrollment_status')
+            ->pluck('aggregate', 'enrollment_status');
+
         return [
-            'total_enrollments' => Enrollment::count(),
-            'approved_enrollments' => Enrollment::withStatus('Approved')->count(),
-            'cancelled_enrollments' => Enrollment::withStatus('Cancelled')->count(),
-            'pending_enrollments' => Enrollment::withStatus('Pending')->count(),
+            'total_enrollments' => (int) $counts->sum(),
+            'approved_enrollments' => (int) $counts->get('Approved', 0),
+            'cancelled_enrollments' => (int) $counts->get('Cancelled', 0),
+            'pending_enrollments' => (int) $counts->get('Pending', 0),
         ];
+    }
+
+    public function getPendingCount(): int
+    {
+        return Enrollment::withStatus('Pending')->count();
     }
 
     private function sanitizeTextFields(array $data): array

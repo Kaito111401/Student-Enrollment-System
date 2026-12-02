@@ -21,7 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if($this->app->environment('production')) {
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
     }

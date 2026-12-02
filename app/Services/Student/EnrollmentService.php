@@ -21,14 +21,18 @@ class EnrollmentService
         $currentCourses = $student
             ? $student->enrollments()->currentForStudentDashboard()->get()
             : collect();
+        $enrollmentCounts = $student
+            ? $student->enrollments()
+                ->selectRaw(
+                    'COUNT(DISTINCT CASE WHEN enrollment_status = ? THEN course_id END) as current_course_count, COALESCE(SUM(CASE WHEN enrollment_status = ? THEN 1 ELSE 0 END), 0) as pending_count',
+                    ['Approved', 'Pending'],
+                )
+                ->first()
+            : null;
 
         return [
-            'currentCourseCount' => $student
-                ? $student->enrollments()->withStatus('Approved')->distinct('course_id')->count('course_id')
-                : 0,
-            'pendingCount' => $student
-                ? $student->enrollments()->withStatus('Pending')->count()
-                : 0,
+            'currentCourseCount' => (int) ($enrollmentCounts?->current_course_count ?? 0),
+            'pendingCount' => (int) ($enrollmentCounts?->pending_count ?? 0),
             'currentCourses' => $currentCourses->map(fn (Enrollment $enrollment) => [
                 'id' => $enrollment->id,
                 'code' => $enrollment->course?->course_code,
