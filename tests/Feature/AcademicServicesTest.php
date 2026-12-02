@@ -152,7 +152,17 @@ class AcademicServicesTest extends TestCase
         $student = Student::factory()->create();
         $course = Course::factory()->create();
 
-        Enrollment::create([
+        $currentEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+        ]);
+        $secondCurrentEnrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+            'enrollment_date' => now(),
+        ]);
+        $previousMonthEnrollment = Enrollment::create([
             'student_id' => $student->id,
             'course_id' => $course->id,
             'enrollment_date' => now(),
@@ -162,12 +172,19 @@ class AcademicServicesTest extends TestCase
             'course_id' => $course->id,
             'enrollment_date' => now(),
         ]);
+        $currentEnrollment->created_at = now();
+        $currentEnrollment->save();
+        $secondCurrentEnrollment->created_at = now();
+        $secondCurrentEnrollment->save();
+        $previousMonthEnrollment->created_at = now()->subMonth();
+        $previousMonthEnrollment->save();
         $oldEnrollment->created_at = now()->startOfMonth()->subMonths(6);
         $oldEnrollment->save();
 
         $dashboard = (new AdminDashboardService)->getDashboardData();
 
-        $this->assertSame(1, $dashboard['enrollmentTrend']->sum('count'));
-        $this->assertSame(1, $dashboard['enrollmentTrend']->last()['count']);
+        $this->assertSame(3, $dashboard['enrollmentTrend']->sum('count'));
+        $this->assertSame(1, $dashboard['enrollmentTrend']->get(4)['count']);
+        $this->assertSame(2, $dashboard['enrollmentTrend']->last()['count']);
     }
 }

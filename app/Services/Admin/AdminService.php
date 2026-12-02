@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Student;
+use Illuminate\Support\Facades\DB;
 
 class AdminService
 {
@@ -12,9 +13,17 @@ class AdminService
     {
         $now = now();
         $trendStart = $now->copy()->startOfMonth()->subMonths(5);
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'sqlite' => 'strftime(\'%Y-%m\', created_at)',
+            'mysql', 'mariadb' => 'DATE_FORMAT(created_at, \'%Y-%m\')',
+            'pgsql' => 'TO_CHAR(created_at, \'YYYY-MM\')',
+            'sqlsrv' => 'CONVERT(char(7), created_at, 126)',
+            default => throw new \RuntimeException('Unsupported database driver for enrollment trend aggregation.'),
+        };
         $monthlyCounts = Enrollment::createdBetween($trendStart, $now)
-            ->get(['created_at'])
-            ->countBy(fn (Enrollment $enrollment) => $enrollment->created_at->format('Y-m'));
+            ->selectRaw("$monthExpression as month_key, COUNT(*) as aggregate")
+            ->groupByRaw($monthExpression)
+            ->pluck('aggregate', 'month_key');
 
         $enrollmentTrend = collect(range(0, 5))
             ->map(function (int $offset) use ($trendStart, $monthlyCounts) {
@@ -22,9 +31,14 @@ class AdminService
 
                 return [
                     'label' => $month->format('M'),
-                    'count' => $monthlyCounts->get($month->format('Y-m'), 0),
+                    'count' => (int) $monthlyCounts->get($month->format('Y-m'), 0),
                 ];
             });
+
+        $statusCounts = Enrollment::query()
+            ->selectRaw('enrollment_status, COUNT(*) as aggregate')
+            ->groupBy('enrollment_status')
+            ->pluck('aggregate', 'enrollment_status');
 
         $recentEnrollments = Enrollment::recentForDashboard()
             ->get()
@@ -41,8 +55,8 @@ class AdminService
         return [
             'studentsCount' => Student::count(),
             'coursesCount' => Course::count(),
-            'pendingCount' => Enrollment::withStatus('Pending')->count(),
-            'approvedCount' => Enrollment::withStatus('Approved')->count(),
+            'pendingCount' => (int) $statusCounts->get('Pending', 0),
+            'approvedCount' => (int) $statusCounts->get('Approved', 0),
             'enrollmentTrend' => $enrollmentTrend,
             'recentEnrollments' => $recentEnrollments,
         ];
