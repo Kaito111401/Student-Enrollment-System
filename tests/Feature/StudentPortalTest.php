@@ -15,6 +15,17 @@ class StudentPortalTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_student_can_open_the_about_page_but_admin_cannot(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('student.about'))
+            ->assertInertia(fn ($page) => $page->component('student-dashboard/about'));
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('student.about'))
+            ->assertForbidden();
+    }
+
     public function test_dashboard_shows_only_the_authenticated_students_enrollment_activity(): void
     {
         $user = User::factory()->create();

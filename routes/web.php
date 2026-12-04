@@ -27,6 +27,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware('role:student')->prefix('student')->name('student.')->group(function () {
         Route::get('dashboard', [StudentPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('about', fn () => Inertia::render('student-dashboard/about'))->name('about');
         Route::get('feedback', [StudentFeedbackController::class, 'create'])->name('feedback.create');
         Route::post('feedback', [StudentFeedbackController::class, 'store'])->name('feedback.store');
         Route::get('courses', [StudentCourseController::class, 'index'])->name('courses.index');
