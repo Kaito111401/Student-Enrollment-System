@@ -33,6 +33,7 @@ type Props = {
     errors: Record<string, string>;
     countries: Record<string, string>;
     religions: string[];
+    autoFillPostalCode?: boolean;
 };
 
 const fields: Array<{
@@ -101,7 +102,7 @@ export function confirmStudentBirthdate(birthdate: string): boolean {
     return age < 65 || window.confirm(`The birthdate you entered indicates an age of ${age} years. Is this correct?`);
 }
 
-export function StudentDetailsFields({ data, setData, errors, countries, religions }: Props) {
+export function StudentDetailsFields({ data, setData, errors, countries, religions, autoFillPostalCode = false }: Props) {
     const countryOptions = useMemo(() => Object.entries(countries).sort(([, first], [, second]) => first.localeCompare(second)), [countries]);
 
     return (
@@ -113,6 +114,7 @@ export function StudentDetailsFields({ data, setData, errors, countries, religio
                         data={data}
                         setData={(name, value) => setData(name, value)}
                         errors={errors}
+                        autoFillPostalCode={autoFillPostalCode}
                     />
                 ) : (
                     <div key={field.name} className="space-y-2">

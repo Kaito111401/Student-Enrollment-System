@@ -89,6 +89,7 @@ export default function StudentProfile({ student, countries, religions }: Props)
                             errors={errors}
                             countries={countries}
                             religions={religions}
+                            autoFillPostalCode
                         />
 
                         <Button disabled={processing}>{student ? 'Save changes' : 'Create student profile'}</Button>

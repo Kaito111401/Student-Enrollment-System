@@ -26,16 +26,21 @@ class EnrollmentRequest extends FormRequest
         $hasStudentProfile = $isStudentEnrollment
             && Student::forUser($this->user()->id)->exists();
         $rules = [
-            'student_id' => [$required, 'integer', 'exists:students,id'],
-            'course_id' => [$required, 'integer', 'exists:courses,id'],
-            'enrollment_date' => [$required, 'date'],
+            'student_id' => $isStudentEnrollment
+                ? ['missing']
+                : [$required, 'integer', 'exists:students,id'],
+            'course_id' => $isStudentEnrollment
+                ? ['missing']
+                : [$required, 'integer', 'exists:courses,id'],
+            'enrollment_date' => $isStudentEnrollment
+                ? ['missing']
+                : [$required, 'date'],
             'semester' => $hasStudentProfile
                 ? ['required', 'string', Rule::in(['1st Semester', '2nd Semester'])]
                 : ['sometimes', 'nullable', 'string', Rule::in(['1st Semester', '2nd Semester'])],
-            'enrollment_status' => [
-                $statusRequired,
-                Rule::in(['Pending', 'Approved', 'Cancelled']),
-            ],
+            'enrollment_status' => $isStudentEnrollment
+                ? ['missing']
+                : [$statusRequired, Rule::in(['Pending', 'Approved', 'Cancelled'])],
         ];
 
         if ($hasStudentProfile) {

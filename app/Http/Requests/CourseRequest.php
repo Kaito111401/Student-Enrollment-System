@@ -24,7 +24,7 @@ class CourseRequest extends FormRequest
             ],
             'course_name' => [$required, 'string', 'max:255'],
             'course_description' => [$required, 'string'],
-            'units' => [$required, 'integer', 'min:1', 'max:99'],
+            'units' => [$required, 'integer', 'min:1', 'max:30'],
             'year_level' => [$required, 'string', Rule::in(['1st Year', '2nd Year', '3rd Year', '4th Year'])],
             'school_year' => [
                 $required,

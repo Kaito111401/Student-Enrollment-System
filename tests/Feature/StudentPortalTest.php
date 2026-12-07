@@ -129,6 +129,34 @@ class StudentPortalTest extends TestCase
                 ->where('documents.2.label', 'Certificate of Good Moral Character'));
     }
 
+    public function test_student_enrollment_rejects_client_supplied_enrollment_identity_and_status(): void
+    {
+        $user = User::factory()->create();
+        $student = Student::factory()->create(['user_id' => $user->id]);
+        $otherStudent = Student::factory()->create();
+        $course = Course::factory()->create(['year_level' => '2nd Year']);
+
+        $this->actingAs($user)
+            ->post(route('student.courses.enroll', $course), [
+                'student_id' => $otherStudent->id,
+                'course_id' => $course->id,
+                'enrollment_date' => '2020-01-01',
+                'enrollment_status' => 'Approved',
+                'semester' => '1st Semester',
+                'student_type' => 'Continuing',
+                'picture_2x2' => UploadedFile::fake()->image('picture.jpg'),
+            ])
+            ->assertSessionHasErrors([
+                'student_id',
+                'course_id',
+                'enrollment_date',
+                'enrollment_status',
+            ]);
+
+        $this->assertDatabaseCount('enrollments', 0);
+        $this->assertSame(0, $student->enrollments()->count());
+    }
+
     public function test_legacy_courses_are_hidden_from_students_until_academic_details_are_configured(): void
     {
         $user = User::factory()->create();
