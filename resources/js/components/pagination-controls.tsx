@@ -12,8 +12,8 @@ export function PaginationControls<T>({ pagination }: Props<T>) {
         return null;
     }
 
-    const previousUrl = pagination.links[0]?.url;
-    const nextUrl = pagination.links[pagination.links.length - 1]?.url;
+    const previousUrl = pagination.prev_page_url;
+    const nextUrl = pagination.next_page_url;
 
     return (
         <nav className="flex items-center justify-between gap-4" aria-label="Pagination">
