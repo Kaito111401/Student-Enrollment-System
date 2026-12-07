@@ -7,6 +7,12 @@ type Props<T> = {
     pagination: PaginatedData<T>;
 };
 
+function toSameOriginHref(url: string): string {
+    const parsedUrl = new URL(url, 'https://pagination.local');
+
+    return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+}
+
 export function PaginationControls<T>({ pagination }: Props<T>) {
     if (pagination.last_page <= 1) {
         return null;
@@ -23,7 +29,7 @@ export function PaginationControls<T>({ pagination }: Props<T>) {
             <div className="flex gap-2">
                 {previousUrl ? (
                     <Button variant="outline" asChild>
-                        <Link href={previousUrl} preserveScroll>
+                        <Link href={toSameOriginHref(previousUrl)} preserveScroll>
                             Previous
                         </Link>
                     </Button>
@@ -34,7 +40,7 @@ export function PaginationControls<T>({ pagination }: Props<T>) {
                 )}
                 {nextUrl ? (
                     <Button variant="outline" asChild>
-                        <Link href={nextUrl} preserveScroll>
+                        <Link href={toSameOriginHref(nextUrl)} preserveScroll>
                             Next
                         </Link>
                     </Button>
